@@ -68,7 +68,421 @@ import sys
 # dans le dépôt) pour ne pas le polluer ; chemin construit via pathlib.
 SETTINGS_PATH = Path.home() / ".osc_studio_settings.json"
 
-VERSION = "0.4.0"
+
+# =============================================================================
+#  LA LANGUE (français ou anglais)
+# =============================================================================
+#
+# Tout le programme est écrit en français. Chaque texte montré à l'écran passe
+# par tr() : en français elle le rend tel quel ; en anglais elle cherche sa
+# traduction dans le dictionnaire ANGLAIS (la clé est le texte français).
+# Un texte oublié dans le dictionnaire reste en français : rien ne casse.
+#
+# La langue est choisie UNE fois, au lancement (beaucoup de textes sont
+# fabriqués dès la lecture de ce fichier) : le bouton de langue de la fenêtre
+# enregistre le choix et demande de relancer.
+
+LANGUES = ("fr", "en")
+
+
+def langue_de_depart():
+    """Variable OSC_STUDIO_LANG, sinon le choix enregistré, sinon la langue de l'ordinateur."""
+    voulue = os.environ.get("OSC_STUDIO_LANG", "").strip().lower()
+    if voulue in LANGUES:
+        return voulue
+    try:
+        voulue = json.loads(SETTINGS_PATH.read_text(encoding="utf-8")).get("langue", "")
+        if voulue in LANGUES:
+            return voulue
+    except Exception:
+        pass
+    try:
+        import locale
+        systeme = (locale.getlocale()[0] or "").lower()
+        return "fr" if systeme.startswith("fr") else "en"
+    except Exception:
+        return "fr"
+
+
+LANGUE = langue_de_depart()
+
+
+def tr(texte):
+    """Le texte dans la langue choisie (voir ANGLAIS plus bas)."""
+    if LANGUE == "en":
+        return ANGLAIS.get(texte, texte)
+    return texte
+
+
+# Traductions anglaises : le texte français sert de clé (voir tr()).
+ANGLAIS = {
+    " ({} écartées : pas encore à température)":
+        " ({} set aside: not yet at temperature)",
+    "Cible sans nom":
+        "Unnamed target",
+    "Darks : {} de cette nuit (même pose, gain et température) ✓":
+        "Darks: {} from this night (same exposure, gain and temperature) ✓",
+    "Darks : master de la bibliothèque ✓ ({})":
+        "Darks: master from the library ✓ ({})",
+    "Darks : ceux de cette nuit ne correspondent pas (pose, gain ou température différents) → sans darks":
+        "Darks: this night's darks do not match (different exposure, gain or temperature) → no darks",
+    "Darks : aucun → bruit thermique et pixels chauds non corrigés (l'empilement en rejette une partie)":
+        "Darks: none → thermal noise and hot pixels not corrected (stacking rejects part of them)",
+    "Flats : {} ✓ — bias synthétique ({} × OFFSET)":
+        "Flats: {} ✓ — synthetic bias ({} × OFFSET)",
+    "Flats : {} trouvés mais IGNORÉS — il faut des BIAS ou des DARKFLAT pour les calibrer avec cette caméra":
+        "Flats: {} found but IGNORED — BIAS or DARKFLAT frames are needed to calibrate them with this camera",
+    "Flats : {} ✓ (calibrés par {} bias/dark-flats)":
+        "Flats: {} ✓ (calibrated with {} bias/dark-flats)",
+    "Flats : aucun → vignettage non corrigé (le retrait du gradient en rattrape une partie)":
+        "Flats: none → vignetting not corrected (gradient removal makes up for part of it)",
+    "Dossier de travail inattendu : {}":
+        "Unexpected working folder: {}",
+    "Tri des photos":
+        "Frame selection",
+    "Siril mesure la finesse des étoiles sur chaque photo. Écarter les pires (coup de vent, suivi qui a sauté, voile de nuage) donne des étoiles plus fines.":
+        "Siril measures star sharpness on every frame. Dropping the worst ones (gust of wind, tracking jump, passing cloud) gives tighter stars.",
+    "Garder toutes les photos":
+        "Keep every frame",
+    "Écarter les 10 % les moins nettes":
+        "Drop the 10% least sharp",
+    "Écarter les 20 % les moins nettes":
+        "Drop the 20% least sharp",
+    "Écarter les 30 % les moins nettes":
+        "Drop the 30% least sharp",
+    "Bords de l'image":
+        "Image edges",
+    "Le ciel glisse un peu d'une photo à l'autre : les bords ne sont couverts que par une partie des photos et sortent bruités. Recadrer ne garde que la zone vue par toutes les photos.":
+        "The sky drifts a little from one frame to the next: the edges are covered by only some of the frames and come out noisy. Cropping keeps only the area seen by every frame.",
+    "Recadrer sur la zone commune (bords propres)":
+        "Crop to the common area (clean edges)",
+    "Garder tout le cadre (bords bruités)":
+        "Keep the whole frame (noisy edges)",
+    "Fond de ciel":
+        "Sky background",
+    "La pollution lumineuse éclaire le fond de façon inégale (un côté plus clair que l'autre). Ce filtre modélise ce voile et le soustrait.":
+        "Light pollution lights the background unevenly (one side brighter than the other). This filter models that glow and subtracts it.",
+    "Ne pas y toucher":
+        "Leave it alone",
+    "Retrait simple (dégradé régulier, ciel de campagne)":
+        "Simple removal (smooth gradient, rural sky)",
+    "Ciel de ville (voile fort et irrégulier)":
+        "City sky (strong, uneven glow)",
+    "Très fort (peut effacer une grande nébuleuse)":
+        "Very strong (may erase a large nebula)",
+    "Couleurs":
+        "Colours",
+    "Siril reconnaît les étoiles de la photo dans un catalogue et règle les couleurs pour qu'elles aient leur vraie teinte. Il faut Internet.":
+        "Siril matches the stars of the image against a catalogue and sets the colours so they get their true tint. Needs Internet.",
+    "Calibrées sur les étoiles (Internet)":
+        "Calibrated on the stars (Internet)",
+    "Ne pas calibrer":
+        "Do not calibrate",
+    "Dominante verte":
+        "Green cast",
+    "Un capteur couleur a deux fois plus de pixels verts : il reste souvent un voile vert, alors que presque rien n'est vert dans le ciel profond.":
+        "A colour sensor has twice as many green pixels: a green cast often remains, although almost nothing is green in the deep sky.",
+    "Laisser":
+        "Keep",
+    "Retirer":
+        "Remove",
+    "Cadrage final":
+        "Final framing",
+    "Avec un petit objectif, une galaxie n'occupe qu'un timbre-poste au milieu de l'image. Resserrer autour du centre (là où N.I.N.A. a placé la cible) la montre en plus grand, et coupe les coins, souvent les plus abîmés.":
+        "With a short lens a galaxy is only a postage stamp in the middle of the image. Tightening around the centre (where N.I.N.A. put the target) shows it larger and cuts off the corners, often the worst part.",
+    "Image entière":
+        "Whole image",
+    "Un peu resserré (coins coupés)":
+        "Slightly tighter (corners cut)",
+    "Zoom ×2 sur le centre":
+        "2× zoom on the centre",
+    "Zoom ×3 sur le centre":
+        "3× zoom on the centre",
+    "Bruit (grain)":
+        "Noise (grain)",
+    "Lisse le grain du fond de ciel. Trop fort, il donne un aspect « plastique » et efface les détails fins.":
+        "Smooths the grain of the sky background. Too strong, it gives a “plastic” look and wipes out fine detail.",
+    "Ne pas débruiter":
+        "No denoising",
+    "Léger":
+        "Light",
+    "Fort":
+        "Strong",
+    "Luminosité (étirement)":
+        "Brightness (stretch)",
+    "L'image empilée paraît noire : l'étirement éclaircit les zones faibles pour faire sortir la cible. Plus il est fort, plus le fond de ciel et le bruit montent.":
+        "The stacked image looks black: stretching brightens the faint areas to bring out the target. The stronger it is, the more the sky background and noise come up.",
+    "Aucun (image linéaire, à retraiter ailleurs)":
+        "None (linear image, to process elsewhere)",
+    "Doux (fond bien noir)":
+        "Soft (dark background)",
+    "Fort (cibles très faibles)":
+        "Strong (very faint targets)",
+    "Couleurs plus vives":
+        "More vivid colours",
+    "Renforce les couleurs de la cible sans toucher au fond de ciel.":
+        "Boosts the colours of the target without touching the sky background.",
+    "Un peu":
+        "A little",
+    "Beaucoup":
+        "A lot",
+    "Couleur — cible large bande":
+        "Colour — broadband target",
+    "Cible couleur classique (galaxies, amas, nébuleuses sans filtre spécial). Les photos sont converties en couleur, alignées, empilées, puis les couleurs sont calibrées sur les étoiles.":
+        "Ordinary colour target (galaxies, clusters, nebulae without a special filter). Frames are converted to colour, aligned, stacked, then colours are calibrated on the stars.",
+    "Nébuleuse — filtre dual-band (HOO)":
+        "Nebula — dual-band filter (HOO)",
+    "Nébuleuse photographiée à travers un filtre dual-band (Ha + OIII). Les deux couleurs du filtre sont séparées, empilées chacune de leur côté, puis recomposées : rouge = Ha, vert et bleu = OIII.":
+        "Nebula shot through a dual-band filter (Ha + OIII). The two colours of the filter are split, stacked separately, then recombined: red = Ha, green and blue = OIII.",
+    "Préparation":
+        "Preparation",
+    "Photos : conversion et calibration":
+        "Frames: conversion and calibration",
+    "Alignement des photos":
+        "Aligning the frames",
+    "Empilement":
+        "Stacking",
+    "Séparation Ha / OIII":
+        "Ha / OIII split",
+    "Alignement et empilement {}":
+        "Aligning and stacking {}",
+    "Composition HOO":
+        "HOO composition",
+    "Ouverture de l'image déjà calibrée":
+        "Opening the already calibrated image",
+    "Ouverture de l'image empilée":
+        "Opening the stacked image",
+    "Fond de ciel : le retrait a échoué, l'image garde son voile.":
+        "Sky background: removal failed, the image keeps its glow.",
+    "Couleurs : repérage des étoiles (astrométrie)":
+        "Colours: locating the stars (plate solving)",
+    "Couleurs NON calibrées : Siril n'a pas reconnu le champ d'étoiles (pas d'Internet, ou trop peu d'étoiles).":
+        "Colours NOT calibrated: Siril did not recognise the star field (no Internet, or too few stars).",
+    "Couleurs : calibration sur les étoiles":
+        "Colours: calibration on the stars",
+    "Couleurs NON calibrées : les catalogues d'étoiles n'ont pas répondu (Internet ?).":
+        "Colours NOT calibrated: the star catalogues did not answer (Internet?).",
+    "Mise de côté de l'image calibrée":
+        "Setting the calibrated image aside",
+    "Cadrage final : non appliqué, l'image est restée entière.":
+        "Final framing: not applied, the image stayed whole.",
+    "Dominante verte : filtre non appliqué.":
+        "Green cast: filter not applied.",
+    "Étirement":
+        "Stretch",
+    "Étirement : il a échoué, l'image est restée linéaire (très sombre).":
+        "Stretch: it failed, the image stayed linear (very dark).",
+    "Débruitage":
+        "Denoising",
+    "Débruitage : filtre non appliqué.":
+        "Denoising: filter not applied.",
+    "Couleurs plus vives : filtre non appliqué.":
+        "More vivid colours: filter not applied.",
+    "Enregistrement de l'image finie":
+        "Saving the finished image",
+    "# (commande calculée pendant le traitement, d'après la taille de l'image)":
+        "# (command computed during processing, from the image size)",
+    "Master dark rangé dans la bibliothèque : {}":
+        "Master dark stored in the library: {}",
+    "⚠ Master dark non rangé dans la bibliothèque : {}":
+        "⚠ Master dark not stored in the library: {}",
+    "⚠ Signature de l'empilement non écrite : {}":
+        "⚠ Stacking signature not written: {}",
+    "taille de l'image inconnue":
+        "unknown image size",
+    "⚠ « {} » a échoué : {}":
+        "⚠ “{}” failed: {}",
+    "   → rattrapé par : {}":
+        "   → recovered by: {}",
+    "⚠ secours en échec aussi : {}":
+        "⚠ fallback failed too: {}",
+    "{} : sauté.":
+        "{}: skipped.",
+    "pas assez de place sur le disque : il faut environ {} le temps de l'empilement, il reste {}.":
+        "not enough disk space: about {} is needed while stacking, {} is left.",
+    "Préparation des fichiers":
+        "Preparing the files",
+    "l'image empilée a disparu : il faut refaire l'empilement.":
+        "the stacked image is gone: stacking must be redone.",
+    "arrêté":
+        "stopped",
+    "Siril ne répond plus.":
+        "Siril no longer answers.",
+    "connexion à Siril perdue":
+        "connection to Siril lost",
+    "ERREUR sur {} : {}":
+        "ERROR on {}: {}",
+    "erreur inattendue : {}":
+        "unexpected error: {}",
+    "💡  Passe la souris sur un réglage pour savoir à quoi il sert.":
+        "💡  Hover over a setting to see what it does.",
+    "{} min au total":
+        "{} min in total",
+    "Darks de la nuit ✓":
+        "Night darks ✓",
+    "Darks bibliothèque ✓":
+        "Library darks ✓",
+    "Sans darks":
+        "No darks",
+    "Sans flats":
+        "No flats",
+    "Couleurs : {}":
+        "Colours: {}",
+    "{} écartées (refroidissement)":
+        "{} set aside (cooling)",
+    "Déjà empilée → finition seule":
+        "Already stacked → finishing only",
+    "De la nuit N.I.N.A. à l'image finie — Siril 1.4":
+        "From the N.I.N.A. night to the finished image — Siril 1.4",
+    "Aide":
+        "Help",
+    "La nuit":
+        "The night",
+    "📅  Dernière nuit":
+        "📅  Latest night",
+    "Le dossier daté le plus récent, à côté de celui-ci":
+        "The most recent dated folder, next to this one",
+    "Le dossier daté écrit par N.I.N.A. — ex. Astro/2026-09-23":
+        "The dated folder written by N.I.N.A. — e.g. Astro/2026-09-23",
+    "Parcourir…":
+        "Browse…",
+    "Les cibles de la nuit":
+        "Targets of the night",
+    "Écarter les photos prises pendant le refroidissement":
+        "Set aside the frames taken while the camera was cooling",
+    "Long (plusieurs minutes), mais à faire une seule fois : il additionne tes photos.":
+        "Slow (several minutes), but done only once: it adds your frames together.",
+    "Type de cible":
+        "Target type",
+    "Tout réempiler, même si l'empilement est déjà fait":
+        "Stack everything again, even if stacking is already done",
+    "Supprimer les fichiers intermédiaires à la fin (des dizaines de Go)":
+        "Delete intermediate files at the end (tens of GB)",
+    "La finition":
+        "Finishing",
+    "Rapide (quelques secondes) : change un choix, relance, compare — autant de fois que tu veux, sans réempiler.":
+        "Fast (a few seconds): change a choice, run again, compare — as often as you like, without stacking again.",
+    "🚀   Lancer le traitement":
+        "🚀   Start processing",
+    "Arrêter":
+        "Stop",
+    "✨  Résultat":
+        "✨  Result",
+    "Ouvrir l'image":
+        "Open the image",
+    "Ouvrir le dossier":
+        "Open the folder",
+    "▸  Journal détaillé":
+        "▸  Detailed log",
+    "  Journal détaillé":
+        "  Detailed log",
+    "Choisir le dossier de la nuit":
+        "Choose the night folder",
+    "Aucune nuit":
+        "No night",
+    "Aucun dossier daté (AAAA-MM-JJ) avec des photos dans :\n{}":
+        "No dated folder (YYYY-MM-DD) with frames in:\n{}",
+    "Choisis d'abord le dossier de la nuit.":
+        "Choose the night folder first.",
+    "✗ Dossier introuvable.":
+        "✗ Folder not found.",
+    "dossier LIGHT vide ou absent":
+        "LIGHT folder empty or missing",
+    "prêtes":
+        "ready",
+    "bibliothèque ou sans":
+        "library or none",
+    "de cette nuit":
+        "from this night",
+    "vignettage corrigé":
+        "vignetting corrected",
+    "vignettage non corrigé":
+        "vignetting not corrected",
+    "pour les flats":
+        "for the flats",
+    "pas nécessaire":
+        "not needed",
+    "synthétique si possible":
+        "synthetic if possible",
+    "📚  Bibliothèque de darks : {} master(s) ":
+        "📚  Dark library: {} master(s) ",
+    "— se remplit toute seule":
+        "— fills up by itself",
+    "Aucune photo dans LIGHT.":
+        "No frame in LIGHT.",
+    "{} série(s) trouvée(s) — une série = même cible, même pose, même gain.":
+        "{} series found — one series = same target, same exposure, same gain.",
+    "✓  Déjà fait — rien à refaire":
+        "✓  Already done — nothing to redo",
+    "À faire pour {} série(s) sur {}":
+        "To do for {} series out of {}",
+    "À faire":
+        "To do",
+    "✨   Refaire la finition  (quelques secondes)":
+        "✨   Redo the finishing  (a few seconds)",
+    "🚀   Empiler puis finir  (plusieurs minutes)":
+        "🚀   Stack then finish  (several minutes)",
+    "  — {} séries":
+        "  — {} series",
+    "●  Siril connecté":
+        "●  Siril connected",
+    "●  Siril non connecté":
+        "●  Siril not connected",
+    "●  Connexion…":
+        "●  Connecting…",
+    "Connexion impossible":
+        "Cannot connect",
+    "Impossible de se connecter à Siril :\n{}\n\nLance ce script depuis le menu Scripts > Scripts Python de Siril.":
+        "Cannot connect to Siril:\n{}\n\nRun this script from Siril's Scripts > Python Scripts menu.",
+    "Traitement en cours…":
+        "Processing…",
+    "{} : empilement déjà fait → finition seule":
+        "{}: stacking already done → finishing only",
+    "Arrêt…":
+        "Stopping…",
+    "Arrêt demandé — fin de la commande en cours…":
+        "Stop requested — finishing the current command…",
+    "Connexion à Siril perdue.":
+        "Connection to Siril lost.",
+    "Connexion perdue":
+        "Connection lost",
+    "Arrêté.":
+        "Stopped.",
+    "⚠  Terminé avec des erreurs — voir le journal détaillé.":
+        "⚠  Finished with errors — see the detailed log.",
+    "Erreur de traitement":
+        "Processing error",
+    "Réussies : ":
+        "Succeeded: ",
+    "En échec :\n":
+        "Failed:\n",
+    "un filtre sauté":
+        "one filter skipped",
+    "⚠  Terminé, avec ":
+        "⚠  Finished, with ",
+    "{} filtres sautés":
+        "{} filters skipped",
+    " — voir sous « Résultat ».":
+        " — see under “Result”.",
+    "✅  Terminé : ":
+        "✅  Done: ",
+    "(pas d'aperçu)":
+        "(no preview)",
+    "Empilement + finition":
+        "Stacking + finishing",
+    "Finition seule":
+        "Finishing only",
+    "Traitement en cours":
+        "Processing",
+    "Un traitement est en cours. L'arrêter et fermer la fenêtre ?":
+        "Processing is running. Stop it and close the window?",
+    "Fermer":
+        "Close",
+    "L'empilement":
+        "Stacking",
+}
+
+VERSION = "0.5.0"
 
 # Dossier de travail créé DANS la nuit, et bibliothèque de darks À CÔTÉ des nuits
 DOSSIER_TRAVAIL = "_OSC_Studio"
@@ -326,7 +740,7 @@ class Groupe:
         return self.photos[0] if self.photos else self.ecartees[0]
 
     def resume(self) -> str:
-        morceaux = [self.cible or "Cible sans nom"]
+        morceaux = [self.cible or tr("Cible sans nom")]
         if self.pose is not None:
             morceaux.append(f"{self.pose:g} s")
         if self.gain is not None:
@@ -335,7 +749,7 @@ class Groupe:
             morceaux.append(f"{self.consigne:g} °C")
         texte = " · ".join(morceaux) + f" — {len(self.photos)} photos"
         if self.ecartees:
-            texte += f" ({len(self.ecartees)} écartées : pas encore à température)"
+            texte += tr(" ({} écartées : pas encore à température)").format(len(self.ecartees))
         return texte
 
 
@@ -455,18 +869,18 @@ def preparer_plan(inv: Inventaire, groupe: Groupe, noms_pris: set) -> Plan:
     darks = darks_assortis(groupe, inv.photos["darks"])
     dark_biblio = None
     if darks:
-        notes.append(f"Darks : {len(darks)} de cette nuit (même pose, gain et température) ✓")
+        notes.append(tr("Darks : {} de cette nuit (même pose, gain et température) ✓").format(len(darks)))
     else:
         candidat = bibliotheque(inv.nuit) / nom_master_dark(groupe)
         if candidat.is_file():
             dark_biblio = candidat
-            notes.append(f"Darks : master de la bibliothèque ✓ ({candidat.name})")
+            notes.append(tr("Darks : master de la bibliothèque ✓ ({})").format(candidat.name))
         elif inv.photos["darks"]:
-            notes.append("Darks : ceux de cette nuit ne correspondent pas (pose, gain ou "
-                         "température différents) → sans darks")
+            notes.append(tr("Darks : ceux de cette nuit ne correspondent pas (pose, gain ou "
+                         "température différents) → sans darks"))
         else:
-            notes.append("Darks : aucun → bruit thermique et pixels chauds non corrigés "
-                         "(l'empilement en rejette une partie)")
+            notes.append(tr("Darks : aucun → bruit thermique et pixels chauds non corrigés "
+                         "(l'empilement en rejette une partie)"))
 
     # -- Flats, et de quoi les calibrer --
     flats = [f for f in inv.photos["flats"] if _egal(f.binning, groupe.binning)]
@@ -476,15 +890,14 @@ def preparer_plan(inv: Inventaire, groupe: Groupe, noms_pris: set) -> Plan:
         facteur = _cherche_table(FACTEUR_BIAS_OFFSET, instrument)
         if facteur is not None and ref.offset is not None:
             synthetique = f"={facteur}*$OFFSET"
-            notes.append(f"Flats : {len(flats)} ✓ — bias synthétique ({facteur} × OFFSET)")
+            notes.append(tr("Flats : {} ✓ — bias synthétique ({} × OFFSET)").format(len(flats), facteur))
         else:
-            notes.append(f"Flats : {len(flats)} trouvés mais IGNORÉS — il faut des BIAS ou "
-                         "des DARKFLAT pour les calibrer avec cette caméra")
+            notes.append(tr("Flats : {} trouvés mais IGNORÉS — il faut des BIAS ou des DARKFLAT pour les calibrer avec cette caméra").format(len(flats)))
     elif flats:
-        notes.append(f"Flats : {len(flats)} ✓ (calibrés par {len(biais)} bias/dark-flats)")
+        notes.append(tr("Flats : {} ✓ (calibrés par {} bias/dark-flats)").format(len(flats), len(biais)))
     else:
-        notes.append("Flats : aucun → vignettage non corrigé (le retrait du gradient en "
-                     "rattrape une partie)")
+        notes.append(tr("Flats : aucun → vignettage non corrigé (le retrait du gradient en "
+                     "rattrape une partie)"))
 
     plan = Plan(groupe, inv.nuit, nom, darks, dark_biblio, flats, biais, synthetique,
                 _cherche_table(CAPTEURS_SPCC, instrument), notes)
@@ -500,7 +913,7 @@ def materialiser(plan: Plan):
     racine = (plan.nuit / DOSSIER_TRAVAIL).resolve()
     travail = plan.travail.resolve()
     if racine not in travail.parents:        # garde-fou avant tout effacement
-        raise RuntimeError(f"Dossier de travail inattendu : {travail}")
+        raise RuntimeError(tr("Dossier de travail inattendu : {}").format(travail))
     if travail.exists():
         shutil.rmtree(travail)
     for sous, photos in (("lights", plan.groupe.photos), ("darks", plan.darks),
@@ -575,22 +988,22 @@ class Reglage:
 # ---- Empilement --------------------------------------------------------------
 
 TRI = Reglage(
-    "tri", "Tri des photos",
-    "Siril mesure la finesse des étoiles sur chaque photo. Écarter les pires "
-    "(coup de vent, suivi qui a sauté, voile de nuage) donne des étoiles plus fines.",
-    [Choix("toutes", "Garder toutes les photos"),
-     Choix("90", "Écarter les 10 % les moins nettes"),
-     Choix("80", "Écarter les 20 % les moins nettes"),
-     Choix("70", "Écarter les 30 % les moins nettes")],
+    "tri", tr("Tri des photos"),
+    tr("Siril mesure la finesse des étoiles sur chaque photo. Écarter les pires "
+    "(coup de vent, suivi qui a sauté, voile de nuage) donne des étoiles plus fines."),
+    [Choix("toutes", tr("Garder toutes les photos")),
+     Choix("90", tr("Écarter les 10 % les moins nettes")),
+     Choix("80", tr("Écarter les 20 % les moins nettes")),
+     Choix("70", tr("Écarter les 30 % les moins nettes"))],
     "90")
 
 CADRAGE = Reglage(
-    "cadrage", "Bords de l'image",
-    "Le ciel glisse un peu d'une photo à l'autre : les bords ne sont couverts que "
+    "cadrage", tr("Bords de l'image"),
+    tr("Le ciel glisse un peu d'une photo à l'autre : les bords ne sont couverts que "
     "par une partie des photos et sortent bruités. Recadrer ne garde que la zone "
-    "vue par toutes les photos.",
-    [Choix("commun", "Recadrer sur la zone commune (bords propres)"),
-     Choix("entier", "Garder tout le cadre (bords bruités)")],
+    "vue par toutes les photos."),
+    [Choix("commun", tr("Recadrer sur la zone commune (bords propres)")),
+     Choix("entier", tr("Garder tout le cadre (bords bruités)"))],
     "commun")
 
 # ---- Finition ------------------------------------------------------------------
@@ -598,68 +1011,68 @@ CADRAGE = Reglage(
 
 def _gradient(defaut):
     return Reglage(
-        "gradient", "Fond de ciel",
-        "La pollution lumineuse éclaire le fond de façon inégale (un côté plus clair "
-        "que l'autre). Ce filtre modélise ce voile et le soustrait.",
-        [Choix("aucun", "Ne pas y toucher"),
-         Choix("simple", "Retrait simple (dégradé régulier, ciel de campagne)"),
-         Choix("ville", "Ciel de ville (voile fort et irrégulier)"),
-         Choix("fort", "Très fort (peut effacer une grande nébuleuse)")],
+        "gradient", tr("Fond de ciel"),
+        tr("La pollution lumineuse éclaire le fond de façon inégale (un côté plus clair "
+        "que l'autre). Ce filtre modélise ce voile et le soustrait."),
+        [Choix("aucun", tr("Ne pas y toucher")),
+         Choix("simple", tr("Retrait simple (dégradé régulier, ciel de campagne)")),
+         Choix("ville", tr("Ciel de ville (voile fort et irrégulier)")),
+         Choix("fort", tr("Très fort (peut effacer une grande nébuleuse)"))],
         defaut)
 
 
 COULEURS = Reglage(
-    "couleurs", "Couleurs",
-    "Siril reconnaît les étoiles de la photo dans un catalogue et règle les couleurs "
-    "pour qu'elles aient leur vraie teinte. Il faut Internet.",
-    [Choix("etoiles", "Calibrées sur les étoiles (Internet)"),
-     Choix("aucune", "Ne pas calibrer")],
+    "couleurs", tr("Couleurs"),
+    tr("Siril reconnaît les étoiles de la photo dans un catalogue et règle les couleurs "
+    "pour qu'elles aient leur vraie teinte. Il faut Internet."),
+    [Choix("etoiles", tr("Calibrées sur les étoiles (Internet)")),
+     Choix("aucune", tr("Ne pas calibrer"))],
     "etoiles")
 
 VERT = Reglage(
-    "vert", "Dominante verte",
-    "Un capteur couleur a deux fois plus de pixels verts : il reste souvent un voile "
-    "vert, alors que presque rien n'est vert dans le ciel profond.",
-    [Choix("non", "Laisser"),
-     Choix("oui", "Retirer")],
+    "vert", tr("Dominante verte"),
+    tr("Un capteur couleur a deux fois plus de pixels verts : il reste souvent un voile "
+    "vert, alors que presque rien n'est vert dans le ciel profond."),
+    [Choix("non", tr("Laisser")),
+     Choix("oui", tr("Retirer"))],
     "oui")
 
 ZOOM = Reglage(
-    "zoom", "Cadrage final",
-    "Avec un petit objectif, une galaxie n'occupe qu'un timbre-poste au milieu de "
+    "zoom", tr("Cadrage final"),
+    tr("Avec un petit objectif, une galaxie n'occupe qu'un timbre-poste au milieu de "
     "l'image. Resserrer autour du centre (là où N.I.N.A. a placé la cible) la montre "
-    "en plus grand, et coupe les coins, souvent les plus abîmés.",
-    [Choix("entier", "Image entière"),
-     Choix("75", "Un peu resserré (coins coupés)"),
-     Choix("50", "Zoom ×2 sur le centre"),
-     Choix("33", "Zoom ×3 sur le centre")],
+    "en plus grand, et coupe les coins, souvent les plus abîmés."),
+    [Choix("entier", tr("Image entière")),
+     Choix("75", tr("Un peu resserré (coins coupés)")),
+     Choix("50", tr("Zoom ×2 sur le centre")),
+     Choix("33", tr("Zoom ×3 sur le centre"))],
     "entier")
 
 BRUIT = Reglage(
-    "bruit", "Bruit (grain)",
-    "Lisse le grain du fond de ciel. Trop fort, il donne un aspect « plastique » et "
-    "efface les détails fins.",
-    [Choix("aucun", "Ne pas débruiter"),
-     Choix("leger", "Léger"),
-     Choix("fort", "Fort")],
+    "bruit", tr("Bruit (grain)"),
+    tr("Lisse le grain du fond de ciel. Trop fort, il donne un aspect « plastique » et "
+    "efface les détails fins."),
+    [Choix("aucun", tr("Ne pas débruiter")),
+     Choix("leger", tr("Léger")),
+     Choix("fort", tr("Fort"))],
     "leger")
 
 ETIREMENT = Reglage(
-    "etirement", "Luminosité (étirement)",
-    "L'image empilée paraît noire : l'étirement éclaircit les zones faibles pour "
-    "faire sortir la cible. Plus il est fort, plus le fond de ciel et le bruit montent.",
-    [Choix("aucun", "Aucun (image linéaire, à retraiter ailleurs)"),
-     Choix("doux", "Doux (fond bien noir)"),
+    "etirement", tr("Luminosité (étirement)"),
+    tr("L'image empilée paraît noire : l'étirement éclaircit les zones faibles pour "
+    "faire sortir la cible. Plus il est fort, plus le fond de ciel et le bruit montent."),
+    [Choix("aucun", tr("Aucun (image linéaire, à retraiter ailleurs)")),
+     Choix("doux", tr("Doux (fond bien noir)")),
      Choix("normal", "Normal"),
-     Choix("fort", "Fort (cibles très faibles)")],
+     Choix("fort", tr("Fort (cibles très faibles)"))],
     "normal")
 
 SATURATION = Reglage(
-    "saturation", "Couleurs plus vives",
-    "Renforce les couleurs de la cible sans toucher au fond de ciel.",
+    "saturation", tr("Couleurs plus vives"),
+    tr("Renforce les couleurs de la cible sans toucher au fond de ciel."),
     [Choix("aucune", "Non"),
-     Choix("legere", "Un peu"),
-     Choix("forte", "Beaucoup")],
+     Choix("legere", tr("Un peu")),
+     Choix("forte", tr("Beaucoup"))],
     "legere")
 
 # Paramètres Siril derrière chaque choix (regroupés ici pour les retoucher sans
@@ -713,20 +1126,20 @@ class Pipeline:
 PIPELINES = [
     Pipeline(
         "color",
-        "Couleur — cible large bande",
-        "Cible couleur classique (galaxies, amas, nébuleuses sans filtre spécial). "
+        tr("Couleur — cible large bande"),
+        tr("Cible couleur classique (galaxies, amas, nébuleuses sans filtre spécial). "
         "Les photos sont converties en couleur, alignées, empilées, puis les "
-        "couleurs sont calibrées sur les étoiles.",
+        "couleurs sont calibrées sur les étoiles."),
         [TRI, CADRAGE],
         # « Ciel de ville » par défaut : voir FONDS (essais du 4 déc 2026 sur M81).
         [_gradient("ville"), COULEURS, ZOOM, VERT, ETIREMENT, BRUIT, SATURATION],
     ),
     Pipeline(
         "nebula",
-        "Nébuleuse — filtre dual-band (HOO)",
-        "Nébuleuse photographiée à travers un filtre dual-band (Ha + OIII). Les deux "
+        tr("Nébuleuse — filtre dual-band (HOO)"),
+        tr("Nébuleuse photographiée à travers un filtre dual-band (Ha + OIII). Les deux "
         "couleurs du filtre sont séparées, empilées chacune de leur côté, puis "
-        "recomposées : rouge = Ha, vert et bleu = OIII.",
+        "recomposées : rouge = Ha, vert et bleu = OIII."),
         # Pas de recadrage : Ha et OIII sont alignés séparément et doivent
         # garder exactement la même taille pour être recomposés.
         [TRI],
@@ -814,7 +1227,7 @@ def _filtre_tri(tri):
 def programme_empilement(travail: Travail) -> list:
     """Calibration, alignement, empilement -> `<nuit>/<nom>.fit` (linéaire)."""
     plan, pipeline, choix = travail.plan, travail.pipeline, travail.empilement
-    E = [Etape("Préparation", [["cd", chemin_siril(plan.travail)]])]
+    E = [Etape(tr("Préparation"), [["cd", chemin_siril(plan.travail)]])]
 
     biais_flats = None
     if plan.flats:
@@ -859,7 +1272,7 @@ def programme_empilement(travail: Travail) -> list:
     if options:
         lights.append(["calibrate", "light", *options])
         sequence = "pp_light"
-    E.append(Etape("Photos : conversion et calibration", lights))
+    E.append(Etape(tr("Photos : conversion et calibration"), lights))
 
     tri = _filtre_tri(choix.get("tri", "toutes"))
     sortie = plan.nuit / plan.nom
@@ -870,21 +1283,21 @@ def programme_empilement(travail: Travail) -> list:
         applique = ["seqapplyreg", sequence, *tri]
         if choix.get("cadrage") == "commun":
             applique.append("-framing=min")
-        E.append(Etape("Alignement des photos", [["register", sequence, "-2pass"], applique]))
-        E.append(Etape("Empilement", [
+        E.append(Etape(tr("Alignement des photos"), [["register", sequence, "-2pass"], applique]))
+        E.append(Etape(tr("Empilement"), [
             ["stack", "r_" + sequence, "rej", "3", "3", "-norm=addscale", "-output_norm",
              "-rgb_equal", "-32b", "-out=result"],
             ["load", "result"], ["mirrorx", "-bottomup"],
             ["save", chemin_siril(sortie)]]))
     else:
-        E.append(Etape("Séparation Ha / OIII", [["seqextract_HaOIII", sequence, "-resample=ha"]]))
+        E.append(Etape(tr("Séparation Ha / OIII"), [["seqextract_HaOIII", sequence, "-resample=ha"]]))
         for numero, couche in (("00001", "Ha"), ("00002", "OIII")):
-            E.append(Etape(f"Alignement et empilement {couche}", [
+            E.append(Etape(tr("Alignement et empilement {}").format(couche), [
                 ["register", f"{couche}_{sequence}"],
                 ["stack", f"r_{couche}_{sequence}", "rej", "3", "3", "-norm=addscale",
                  "-output_norm", "-32b", *tri, f"-out=results_{numero}"],
                 ["mirrorx_single", f"results_{numero}"]]))
-        E.append(Etape("Composition HOO", [
+        E.append(Etape(tr("Composition HOO"), [
             ["register", "results", "-transf=shift", "-interp=none"],
             # Renormalisation de l'OIII sur les statistiques du Ha (PixelMath)
             ["pm", "$r_results_00002$*mad($r_results_00001$)/mad($r_results_00002$)"
@@ -906,19 +1319,19 @@ def programme_finition(travail: Travail) -> list:
     base = base_existante(travail)
     if base is not None:
         # Déjà fait lors d'une finition précédente, avec les mêmes choix
-        E = [Etape("Ouverture de l'image déjà calibrée", [
+        E = [Etape(tr("Ouverture de l'image déjà calibrée"), [
             ["cd", chemin_siril(plan.travail)],
             ["load", chemin_siril(base)]])]
     else:
-        E = [Etape("Ouverture de l'image empilée", [
+        E = [Etape(tr("Ouverture de l'image empilée"), [
             ["cd", chemin_siril(plan.travail)],
             ["load", chemin_siril(plan.nuit / plan.nom)]])]
 
         # Tous les filtres sont NON fatals : si l'un échoue, l'image sort quand
         # même (sans lui) et l'utilisateur est prévenu — mieux que tout perdre.
         if gradient in FONDS:
-            E.append(Etape("Fond de ciel", [FONDS[gradient]], fatale=False, cle="fond",
-                           si_echec="Fond de ciel : le retrait a échoué, l'image garde son voile."))
+            E.append(Etape(tr("Fond de ciel"), [FONDS[gradient]], fatale=False, cle="fond",
+                           si_echec=tr("Fond de ciel : le retrait a échoué, l'image garde son voile.")))
 
         if calibrer:
             ref = plan.groupe.reference
@@ -931,10 +1344,10 @@ def programme_finition(travail: Travail) -> list:
                 resolution.append(f"-focal={focale:g}")
             if pixel:
                 resolution.append(f"-pixelsize={pixel:g}")
-            E.append(Etape("Couleurs : repérage des étoiles (astrométrie)", [resolution],
+            E.append(Etape(tr("Couleurs : repérage des étoiles (astrométrie)"), [resolution],
                            fatale=False, cle="astrometrie",
-                           si_echec="Couleurs NON calibrées : Siril n'a pas reconnu le champ "
-                                    "d'étoiles (pas d'Internet, ou trop peu d'étoiles)."))
+                           si_echec=tr("Couleurs NON calibrées : Siril n'a pas reconnu le champ "
+                                    "d'étoiles (pas d'Internet, ou trop peu d'étoiles).")))
             spcc = ["spcc"]
             if plan.capteur_spcc:
                 # Siril veut les guillemets AUTOUR de tout l'argument (espace dans le nom)
@@ -942,15 +1355,15 @@ def programme_finition(travail: Travail) -> list:
             # Secours : `pcc` compare aux couleurs d'un AUTRE catalogue (NOMAD), sur
             # un autre serveur. Moins précis que SPCC, mais bien mieux que rien
             # quand le serveur Gaia ne répond pas.
-            E.append(Etape("Couleurs : calibration sur les étoiles", [spcc], fatale=False,
+            E.append(Etape(tr("Couleurs : calibration sur les étoiles"), [spcc], fatale=False,
                            cle="couleurs", exige="astrometrie", secours=[["pcc"]],
-                           si_echec="Couleurs NON calibrées : les catalogues d'étoiles n'ont "
-                                    "pas répondu (Internet ?)."))
+                           si_echec=tr("Couleurs NON calibrées : les catalogues d'étoiles n'ont "
+                                    "pas répondu (Internet ?).")))
 
         if gradient in FONDS or calibrer:
             # Mise de côté — seulement si tout ce qui précède a réussi : une image
             # aux couleurs ratées ne doit pas resservir, on retentera la prochaine fois.
-            E.append(Etape("Mise de côté de l'image calibrée",
+            E.append(Etape(tr("Mise de côté de l'image calibrée"),
                            [["save", chemin_siril(plan.travail / nom_base(travail))]],
                            fatale=False, exige=("fond", "astrometrie", "couleurs")))
 
@@ -961,10 +1374,10 @@ def programme_finition(travail: Travail) -> list:
         # couleurs : la calibration aime avoir beaucoup d'étoiles. Et AVANT
         # `rmgreen` : Siril 1.4.4 refuse `crop` après lui (« filtre avec session
         # de prévisualisation actif »).
-        E.append(Etape("Cadrage final", [], fatale=False,
+        E.append(Etape(tr("Cadrage final"), [], fatale=False,
                        calcul=lambda largeur, hauteur, part=int(zoom) / 100:
                        [_recadrage_central(largeur, hauteur, part)],
-                       si_echec="Cadrage final : non appliqué, l'image est restée entière."))
+                       si_echec=tr("Cadrage final : non appliqué, l'image est restée entière.")))
 
     if choix.get("vert") == "oui":
         # ⚠ Siril 1.4.4 : après `rmgreen`, l'image reste dans un état bancal
@@ -973,34 +1386,34 @@ def programme_finition(travail: Travail) -> list:
         # sans étoiles (constaté le 4 déc 2026). Enregistrer puis recharger
         # l'image remet tout d'aplomb.
         tampon = chemin_siril(plan.travail / NOM_TAMPON)
-        E.append(Etape("Dominante verte", [["rmgreen"], ["save", tampon], ["load", tampon]],
-                       fatale=False, si_echec="Dominante verte : filtre non appliqué."))
+        E.append(Etape(tr("Dominante verte"), [["rmgreen"], ["save", tampon], ["load", tampon]],
+                       fatale=False, si_echec=tr("Dominante verte : filtre non appliqué.")))
 
     etirement = choix.get("etirement")
     etiree = etirement in ETIREMENTS
     if etiree:
         # -linked : les trois couleurs sont étirées ENSEMBLE, sinon l'étirement
         # défait la calibration des couleurs.
-        E.append(Etape("Étirement", [["autostretch", "-linked", *ETIREMENTS[etirement]]],
+        E.append(Etape(tr("Étirement"), [["autostretch", "-linked", *ETIREMENTS[etirement]]],
                        fatale=False, cle="etirement",
-                       si_echec="Étirement : il a échoué, l'image est restée linéaire (très sombre)."))
+                       si_echec=tr("Étirement : il a échoué, l'image est restée linéaire (très sombre).")))
 
     # Débruitage et saturation : seulement sur une image étirée (voir DEBRUITAGES ;
     # et sur du linéaire, la saturation n'a presque aucun effet visible).
     bruit = choix.get("bruit")
     if bruit in DEBRUITAGES and etiree:
         # -nocosmetic : la chasse aux pixels chauds a déjà été faite à la calibration
-        E.append(Etape("Débruitage", [["denoise", "-nocosmetic", f"-mod={DEBRUITAGES[bruit]}"]],
+        E.append(Etape(tr("Débruitage"), [["denoise", "-nocosmetic", f"-mod={DEBRUITAGES[bruit]}"]],
                        fatale=False, exige="etirement",
-                       si_echec="Débruitage : filtre non appliqué."))
+                       si_echec=tr("Débruitage : filtre non appliqué.")))
 
     saturation = choix.get("saturation")
     if saturation in SATURATIONS and etiree:
-        E.append(Etape("Couleurs plus vives", [["satu", SATURATIONS[saturation], "1"]],
+        E.append(Etape(tr("Couleurs plus vives"), [["satu", SATURATIONS[saturation], "1"]],
                        fatale=False, exige="etirement",
-                       si_echec="Couleurs plus vives : filtre non appliqué."))
+                       si_echec=tr("Couleurs plus vives : filtre non appliqué.")))
 
-    E.append(Etape("Enregistrement de l'image finie", [
+    E.append(Etape(tr("Enregistrement de l'image finie"), [
         ["savetif", chemin_siril(plan.nuit / f"{plan.nom}_processed")],
         # Aperçu en JPG : le PNG pleine taille pesait 55 Mo
         ["savejpg", chemin_siril(plan.nuit / f"{plan.nom}_preview"), "85"],
@@ -1043,7 +1456,7 @@ def programme_en_ssf(etapes: list) -> str:
     for e in etapes:
         lignes.append(f"# --- {e.phase}{'' if e.fatale else '  (facultatif)'}")
         if e.calcul is not None:
-            lignes.append("# (commande calculée pendant le traitement, d'après la taille de l'image)")
+            lignes.append(tr("# (commande calculée pendant le traitement, d'après la taille de l'image)"))
         lignes += [" ".join(c) for c in e.commandes]
     return "\n".join(lignes) + "\n"
 
@@ -1199,16 +1612,16 @@ def apres_empilement(travail: Travail, journal):
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     if not dest.exists():
                         shutil.copy2(source, dest)
-                        journal(f"Master dark rangé dans la bibliothèque : {dest.name}")
+                        journal(tr("Master dark rangé dans la bibliothèque : {}").format(dest.name))
                 except OSError as e:
-                    journal(f"⚠ Master dark non rangé dans la bibliothèque : {e}")
+                    journal(tr("⚠ Master dark non rangé dans la bibliothèque : {}").format(e))
                 break
     # La signature : c'est elle qui permettra de ne refaire que la finition
     try:
         (plan.travail / NOM_SIGNATURE).write_text(
             json.dumps(signature(travail), indent=1), encoding="utf-8")
     except OSError as e:
-        journal(f"⚠ Signature de l'empilement non écrite : {e}")
+        journal(tr("⚠ Signature de l'empilement non écrite : {}").format(e))
 
 
 def faire_le_menage(plan: Plan, commande):
@@ -1274,7 +1687,7 @@ def executer(travaux: list, commande, journal=None, phase=None, progres=None,
                     commandes = etape.commandes
                     if etape.calcul is not None:
                         if taille is None:
-                            raise RuntimeError("taille de l'image inconnue")
+                            raise RuntimeError(tr("taille de l'image inconnue"))
                         commandes = etape.calcul(*taille())
                     for mots in commandes:
                         lancer(mots)
@@ -1285,21 +1698,21 @@ def executer(travaux: list, commande, journal=None, phase=None, progres=None,
                 except Exception as e:
                     if etape.fatale:
                         raise
-                    journal(f"⚠ « {etape.phase} » a échoué : {e}")
+                    journal(tr("⚠ « {} » a échoué : {}").format(etape.phase, e))
                     rattrape = False
                     if etape.secours:
                         try:
                             for mots in etape.secours:
                                 lancer(mots)
                             rattrape = True
-                            journal(f"   → rattrapé par : {' '.join(etape.secours[-1])}")
+                            journal(tr("   → rattrapé par : {}").format(' '.join(etape.secours[-1])))
                         except (ArretDemande, *connexion_perdue):
                             raise
                         except Exception as e2:
-                            journal(f"⚠ secours en échec aussi : {e2}")
+                            journal(tr("⚠ secours en échec aussi : {}").format(e2))
                     if not rattrape:
                         rates.add(etape.cle)
-                        resultat.avertissements.append(etape.si_echec or f"{etape.phase} : sauté.")
+                        resultat.avertissements.append(etape.si_echec or tr("{} : sauté.").format(etape.phase))
             fait = debut + etape.poids            # bloc fini, réussi ou sauté
             progres(fait, total)
 
@@ -1314,12 +1727,11 @@ def executer(travaux: list, commande, journal=None, phase=None, progres=None,
                 besoin, libre = place_necessaire(travail), place_libre(plan.nuit)
                 if 0 <= libre < besoin:
                     raise RuntimeError(
-                        f"pas assez de place sur le disque : il faut environ {en_go(besoin)} "
-                        f"le temps de l'empilement, il reste {en_go(libre)}.")
-                phase(tag + "Préparation des fichiers")
+                        tr("pas assez de place sur le disque : il faut environ {} le temps de l'empilement, il reste {}.").format(en_go(besoin), en_go(libre)))
+                phase(tag + tr("Préparation des fichiers"))
                 materialiser(plan)
             elif fichier_lineaire(plan) is None:
-                raise RuntimeError("l'image empilée a disparu : il faut refaire l'empilement.")
+                raise RuntimeError(tr("l'image empilée a disparu : il faut refaire l'empilement."))
             try:
                 plan.travail.mkdir(parents=True, exist_ok=True)
                 (plan.travail / NOM_RECETTE).write_text(
@@ -1338,13 +1750,13 @@ def executer(travaux: list, commande, journal=None, phase=None, progres=None,
                     pass
         except ArretDemande:
             bilan.arrete = True
-            resultat.erreur = "arrêté"
+            resultat.erreur = tr("arrêté")
         except connexion_perdue as e:
-            bilan.connexion_perdue = str(e) or "Siril ne répond plus."
-            resultat.erreur = "connexion à Siril perdue"
+            bilan.connexion_perdue = str(e) or tr("Siril ne répond plus.")
+            resultat.erreur = tr("connexion à Siril perdue")
         except Exception as e:
             resultat.erreur = str(e)
-            journal(f"ERREUR sur {plan.nom} : {e}")
+            journal(tr("ERREUR sur {} : {}").format(plan.nom, e))
         # Ménage : après une série réussie, mais aussi après un empilement
         # interrompu — ses fichiers à moitié faits ne resserviront pas, le
         # prochain essai repart de zéro. (Rien à faire après une finition seule.)
@@ -1450,7 +1862,7 @@ class ProcessingWorker(QThread):
                 taille=self._taille)
         except Exception as e:           # ne jamais laisser la fenêtre bloquée
             bilan = Bilan(connexion_perdue="")
-            bilan.resultats = [Resultat(t, erreur=f"erreur inattendue : {e}") for t in self.travaux]
+            bilan.resultats = [Resultat(t, erreur=tr("erreur inattendue : {}").format(e)) for t in self.travaux]
         self.sig_done.emit(bilan)
 
 
@@ -1470,7 +1882,7 @@ def derniere_nuit(racine: Path):
 
 
 LARGEUR_NOM = 190       # largeur de la colonne des noms de réglages
-AIDE_VIDE = "💡  Passe la souris sur un réglage pour savoir à quoi il sert."
+AIDE_VIDE = tr("💡  Passe la souris sur un réglage pour savoir à quoi il sert.")
 
 # Couleurs du thème (reprises dans la feuille de style et dans le code)
 VERT, ORANGE, ROUGE, GRIS, ACCENT = "#3ba55d", "#d9822b", "#d83c3c", "#8a92a8", "#5b6cff"
@@ -1525,7 +1937,7 @@ class CarteCible(QFrame):
         if g.pose is not None:
             details.append(f"{g.pose:g} s")
             minutes = len(g.photos) * g.pose / 60
-            details.append(f"{minutes / 60:.1f} h" if minutes >= 60 else f"{minutes:.0f} min au total")
+            details.append(f"{minutes / 60:.1f} h" if minutes >= 60 else tr("{} min au total").format(format(minutes, '.0f')))
         if g.gain is not None:
             details.append(f"gain {g.gain}")
         if g.consigne is not None:
@@ -1538,18 +1950,18 @@ class CarteCible(QFrame):
         badges = QHBoxLayout()
         badges.setSpacing(6)
         if plan.darks:
-            badges.addWidget(self._badge("Darks de la nuit ✓", VERT))
+            badges.addWidget(self._badge(tr("Darks de la nuit ✓"), VERT))
         elif plan.dark_biblio is not None:
-            badges.addWidget(self._badge("Darks bibliothèque ✓", VERT))
+            badges.addWidget(self._badge(tr("Darks bibliothèque ✓"), VERT))
         else:
-            badges.addWidget(self._badge("Sans darks", ORANGE))
+            badges.addWidget(self._badge(tr("Sans darks"), ORANGE))
         badges.addWidget(self._badge("Flats ✓", VERT) if plan.flats
-                         else self._badge("Sans flats", ORANGE))
+                         else self._badge(tr("Sans flats"), ORANGE))
         if plan.capteur_spcc:
-            badges.addWidget(self._badge(f"Couleurs : {plan.capteur_spcc}", GRIS))
+            badges.addWidget(self._badge(tr("Couleurs : {}").format(plan.capteur_spcc), GRIS))
         if g.ecartees:
-            badges.addWidget(self._badge(f"{len(g.ecartees)} écartées (refroidissement)", GRIS))
-        self.badge_empile = self._badge("Déjà empilée → finition seule", ACCENT)
+            badges.addWidget(self._badge(tr("{} écartées (refroidissement)").format(len(g.ecartees)), GRIS))
+        self.badge_empile = self._badge(tr("Déjà empilée → finition seule"), ACCENT)
         self.badge_empile.setVisible(False)
         badges.addWidget(self.badge_empile)
         badges.addStretch(1)
@@ -1630,16 +2042,24 @@ class OscStudioWindow(QWidget):
         tb.setSpacing(0)
         title = QLabel("🔭  OSC Studio")
         title.setObjectName("title")
-        subtitle = QLabel("De la nuit N.I.N.A. à l'image finie — Siril 1.4")
+        subtitle = QLabel(tr("De la nuit N.I.N.A. à l'image finie — Siril 1.4"))
         subtitle.setObjectName("subtitle")
         tb.addWidget(title)
         tb.addWidget(subtitle)
         hlay.addLayout(tb)
         hlay.addStretch(1)
-        self.conn_lbl = QLabel("●  Connexion…")
+        self.conn_lbl = QLabel(tr("●  Connexion…"))
         self.conn_lbl.setObjectName("conn")
         hlay.addWidget(self.conn_lbl)
-        aide = QPushButton("Aide")
+        # Le bouton montre la langue vers laquelle on peut passer
+        self._langue_voulue = LANGUE
+        self.langue_btn = QPushButton("English" if LANGUE == "fr" else "Français")
+        self.langue_btn.setObjectName("ghost")
+        self.langue_btn.setToolTip("Switch OSC Studio to English" if LANGUE == "fr"
+                                   else "Passer OSC Studio en français")
+        self.langue_btn.clicked.connect(self._changer_langue)
+        hlay.addWidget(self.langue_btn)
+        aide = QPushButton(tr("Aide"))
         aide.setObjectName("ghost")
         aide.clicked.connect(self.show_about)
         hlay.addWidget(aide)
@@ -1656,19 +2076,19 @@ class OscStudioWindow(QWidget):
         layout.setSpacing(14)
 
         # ---------------- ① La nuit -----------------------------------------
-        carte, lay, entete = self._carte(1, "La nuit")
-        self.nuit_btn = QPushButton("📅  Dernière nuit")
+        carte, lay, entete = self._carte(1, tr("La nuit"))
+        self.nuit_btn = QPushButton(tr("📅  Dernière nuit"))
         self.nuit_btn.setObjectName("ghost")
-        self.nuit_btn.setToolTip("Le dossier daté le plus récent, à côté de celui-ci")
+        self.nuit_btn.setToolTip(tr("Le dossier daté le plus récent, à côté de celui-ci"))
         self.nuit_btn.clicked.connect(self._derniere_nuit)
         entete.addWidget(self.nuit_btn)
 
         row = QHBoxLayout()
         self.dir_edit = QLineEdit()
-        self.dir_edit.setPlaceholderText("Le dossier daté écrit par N.I.N.A. — ex. Astro/2026-09-23")
+        self.dir_edit.setPlaceholderText(tr("Le dossier daté écrit par N.I.N.A. — ex. Astro/2026-09-23"))
         self.dir_edit.editingFinished.connect(self._analyser_dossier)
         row.addWidget(self.dir_edit, 1)
-        self.browse_btn = QPushButton("Parcourir…")
+        self.browse_btn = QPushButton(tr("Parcourir…"))
         self.browse_btn.setObjectName("ghost")
         self.browse_btn.clicked.connect(self._choose_dir)
         row.addWidget(self.browse_btn)
@@ -1692,7 +2112,7 @@ class OscStudioWindow(QWidget):
         layout.addWidget(carte)
 
         # ---------------- ② Les cibles --------------------------------------
-        carte, lay, _ = self._carte(2, "Les cibles de la nuit")
+        carte, lay, _ = self._carte(2, tr("Les cibles de la nuit"))
         self.cibles_hint = QLabel("")
         self.cibles_hint.setObjectName("sectionHint")
         self.cibles_hint.setWordWrap(True)
@@ -1700,24 +2120,24 @@ class OscStudioWindow(QWidget):
         self.cibles_layout = QVBoxLayout()
         self.cibles_layout.setSpacing(8)
         lay.addLayout(self.cibles_layout)
-        self.temp_check = QCheckBox("Écarter les photos prises pendant le refroidissement")
+        self.temp_check = QCheckBox(tr("Écarter les photos prises pendant le refroidissement"))
         self.temp_check.setChecked(True)
         self.temp_check.toggled.connect(self._analyser_dossier)
         lay.addWidget(self.temp_check)
         layout.addWidget(carte)
 
         # ---------------- ③ L'empilement ------------------------------------
-        carte, lay, entete = self._carte(3, "L'empilement")
+        carte, lay, entete = self._carte(3, tr("L'empilement"))
         self.empile_etat = QLabel("")
         self.empile_etat.setObjectName("pilule")
         entete.addWidget(self.empile_etat)
-        sous = QLabel("Long (plusieurs minutes), mais à faire une seule fois : il additionne tes photos.")
+        sous = QLabel(tr("Long (plusieurs minutes), mais à faire une seule fois : il additionne tes photos."))
         sous.setObjectName("sectionHint")
         sous.setWordWrap(True)
         lay.addWidget(sous)
         ligne = QHBoxLayout()
         ligne.setSpacing(10)
-        nom = QLabel("Type de cible")
+        nom = QLabel(tr("Type de cible"))
         nom.setObjectName("reglageNom")
         nom.setFixedWidth(LARGEUR_NOM)
         ligne.addWidget(nom)
@@ -1740,19 +2160,19 @@ class OscStudioWindow(QWidget):
         self.aide_empile.setWordWrap(True)
         self.aide_empile.setMinimumHeight(38)
         lay.addWidget(self.aide_empile)
-        self.redo_check = QCheckBox("Tout réempiler, même si l'empilement est déjà fait")
+        self.redo_check = QCheckBox(tr("Tout réempiler, même si l'empilement est déjà fait"))
         self.redo_check.setChecked(False)
         self.redo_check.toggled.connect(self._maj_bouton)
         lay.addWidget(self.redo_check)
-        self.clean_check = QCheckBox("Supprimer les fichiers intermédiaires à la fin (des dizaines de Go)")
+        self.clean_check = QCheckBox(tr("Supprimer les fichiers intermédiaires à la fin (des dizaines de Go)"))
         self.clean_check.setChecked(True)
         lay.addWidget(self.clean_check)
         layout.addWidget(carte)
 
         # ---------------- ④ La finition -------------------------------------
-        carte, lay, _ = self._carte(4, "La finition")
-        sous = QLabel("Rapide (quelques secondes) : change un choix, relance, compare — "
-                      "autant de fois que tu veux, sans réempiler.")
+        carte, lay, _ = self._carte(4, tr("La finition"))
+        sous = QLabel(tr("Rapide (quelques secondes) : change un choix, relance, compare — "
+                      "autant de fois que tu veux, sans réempiler."))
         sous.setObjectName("sectionHint")
         sous.setWordWrap(True)
         lay.addWidget(sous)
@@ -1776,11 +2196,11 @@ class OscStudioWindow(QWidget):
         pied_lay.setSpacing(8)
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
-        self.run_btn = QPushButton("🚀   Lancer le traitement")
+        self.run_btn = QPushButton(tr("🚀   Lancer le traitement"))
         self.run_btn.setObjectName("primary")
         self.run_btn.clicked.connect(self.on_run)
         btn_row.addWidget(self.run_btn, 1)
-        self.stop_btn = QPushButton("Arrêter")
+        self.stop_btn = QPushButton(tr("Arrêter"))
         self.stop_btn.setObjectName("danger")
         self.stop_btn.clicked.connect(self.on_stop)
         self.stop_btn.setEnabled(False)
@@ -1804,7 +2224,7 @@ class OscStudioWindow(QWidget):
         rlay = QVBoxLayout(self.resultat)
         rlay.setContentsMargins(16, 14, 16, 16)
         rlay.setSpacing(10)
-        self.resultat_titre = QLabel("✨  Résultat")
+        self.resultat_titre = QLabel(tr("✨  Résultat"))
         self.resultat_titre.setObjectName("carteTitreSection")
         rlay.addWidget(self.resultat_titre)
         self.resultat_alerte = QLabel("")
@@ -1821,10 +2241,10 @@ class OscStudioWindow(QWidget):
         self.resultat_resume.setWordWrap(True)
         rlay.addWidget(self.resultat_resume)
         rbtn = QHBoxLayout()
-        self.ouvrir_image_btn = QPushButton("Ouvrir l'image")
+        self.ouvrir_image_btn = QPushButton(tr("Ouvrir l'image"))
         self.ouvrir_image_btn.clicked.connect(self._ouvrir_image)
         rbtn.addWidget(self.ouvrir_image_btn)
-        self.ouvrir_dossier_btn = QPushButton("Ouvrir le dossier")
+        self.ouvrir_dossier_btn = QPushButton(tr("Ouvrir le dossier"))
         self.ouvrir_dossier_btn.setObjectName("ghost")
         self.ouvrir_dossier_btn.clicked.connect(self._ouvrir_dossier)
         rbtn.addWidget(self.ouvrir_dossier_btn)
@@ -1834,7 +2254,7 @@ class OscStudioWindow(QWidget):
         layout.addWidget(self.resultat)
 
         # ---------------- Journal (replié) ----------------------------------
-        self.journal_btn = QPushButton("▸  Journal détaillé")
+        self.journal_btn = QPushButton(tr("▸  Journal détaillé"))
         self.journal_btn.setObjectName("lien")
         self.journal_btn.setCheckable(True)
         self.journal_btn.toggled.connect(self._basculer_journal)
@@ -1854,7 +2274,7 @@ class OscStudioWindow(QWidget):
 
     def _basculer_journal(self, visible):
         self.log_view.setVisible(visible)
-        self.journal_btn.setText(("▾" if visible else "▸") + "  Journal détaillé")
+        self.journal_btn.setText(("▾" if visible else "▸") + tr("  Journal détaillé"))
 
     # =====================================================================
     #  Thème
@@ -2087,7 +2507,23 @@ class OscStudioWindow(QWidget):
             "choix": self._choix,
             "ecarter_temperature": self.temp_check.isChecked(),
             "nettoyer": self.clean_check.isChecked(),
+            "langue": self._langue_voulue,
         }
+
+    def _changer_langue(self):
+        """Enregistre l'autre langue ; elle s'applique au prochain lancement."""
+        self._langue_voulue = "en" if self._langue_voulue == "fr" else "fr"
+        self._save_settings()
+        if self._langue_voulue == LANGUE:      # deuxième clic : on est revenu au point de départ
+            self.langue_btn.setText("English" if LANGUE == "fr" else "Français")
+            return
+        self.langue_btn.setText("✓ English" if self._langue_voulue == "en" else "✓ Français")
+        if self._langue_voulue == "en":
+            QMessageBox.information(self, "Language",
+                                    "English is saved.\nClose OSC Studio and start it again to apply it.")
+        else:
+            QMessageBox.information(self, "Langue",
+                                    "Le français est enregistré.\nFerme OSC Studio et relance-le pour l'appliquer.")
 
     def _save_settings(self):
         try:
@@ -2101,7 +2537,7 @@ class OscStudioWindow(QWidget):
     def _choose_dir(self):
         texte = self.dir_edit.text().strip()
         depart = str(Path(texte).parent) if texte else ""
-        chosen = QFileDialog.getExistingDirectory(self, "Choisir le dossier de la nuit", depart)
+        chosen = QFileDialog.getExistingDirectory(self, tr("Choisir le dossier de la nuit"), depart)
         if chosen:
             self.dir_edit.setText(chosen)
             self._analyser_dossier()
@@ -2116,8 +2552,8 @@ class OscStudioWindow(QWidget):
         racine = actuel.parent if _NUIT_DATEE.match(actuel.name) else actuel
         nuit = derniere_nuit(racine)
         if nuit is None:
-            QMessageBox.information(self, "Aucune nuit",
-                                    f"Aucun dossier daté (AAAA-MM-JJ) avec des photos dans :\n{racine}")
+            QMessageBox.information(self, tr("Aucune nuit"),
+                                    tr("Aucun dossier daté (AAAA-MM-JJ) avec des photos dans :\n{}").format(racine))
             return
         self.dir_edit.setText(str(nuit))
         self._analyser_dossier()
@@ -2139,8 +2575,8 @@ class OscStudioWindow(QWidget):
             t.regler(0, "", GRIS)
         if nuit is None or not nuit.is_dir():
             self.biblio_lbl.setText("")
-            self.cibles_hint.setText("Choisis d'abord le dossier de la nuit." if not texte
-                                     else "✗ Dossier introuvable.")
+            self.cibles_hint.setText(tr("Choisis d'abord le dossier de la nuit.") if not texte
+                                     else tr("✗ Dossier introuvable."))
             self._maj_bouton()
             return
 
@@ -2152,22 +2588,22 @@ class OscStudioWindow(QWidget):
         self._inventaire = inv
         n = {g: len(v) for g, v in inv.photos.items()}
 
-        self.tuiles["lights"].regler(n["lights"], "prêtes" if n["lights"] else "dossier LIGHT vide ou absent",
+        self.tuiles["lights"].regler(n["lights"], tr("prêtes") if n["lights"] else tr("dossier LIGHT vide ou absent"),
                                      VERT if n["lights"] else ROUGE)
-        self.tuiles["darks"].regler(n["darks"], "de cette nuit" if n["darks"] else "bibliothèque ou sans",
+        self.tuiles["darks"].regler(n["darks"], tr("de cette nuit") if n["darks"] else tr("bibliothèque ou sans"),
                                     VERT if n["darks"] else ORANGE)
-        self.tuiles["flats"].regler(n["flats"], "vignettage corrigé" if n["flats"] else "vignettage non corrigé",
+        self.tuiles["flats"].regler(n["flats"], tr("vignettage corrigé") if n["flats"] else tr("vignettage non corrigé"),
                                     VERT if n["flats"] else ORANGE)
         nb_bias = n["biases"] + n["darkflats"]
-        self.tuiles["biases"].regler(nb_bias, "pour les flats" if nb_bias
-                                     else ("synthétique si possible" if n["flats"] else "pas nécessaire"),
+        self.tuiles["biases"].regler(nb_bias, tr("pour les flats") if nb_bias
+                                     else (tr("synthétique si possible") if n["flats"] else tr("pas nécessaire")),
                                      VERT if nb_bias else GRIS)
         biblio = bibliotheque(nuit)
         masters = sorted(biblio.glob("MasterDark_*")) if biblio.is_dir() else []
         self.biblio_lbl.setText(
-            f"📚  Bibliothèque de darks : {len(masters)} master(s) "
+            tr("📚  Bibliothèque de darks : {} master(s) ").format(len(masters))
             + (f"({', '.join(m.stem.replace('MasterDark_', '') for m in masters[:4])}"
-               + ("…" if len(masters) > 4 else "") + ")" if masters else "— se remplit toute seule")
+               + ("…" if len(masters) > 4 else "") + ")" if masters else tr("— se remplit toute seule"))
             + f"   ·   {biblio}")
 
         groupes = grouper(inv.photos["lights"], self.temp_check.isChecked(),
@@ -2180,8 +2616,8 @@ class OscStudioWindow(QWidget):
             self.cartes.append(carte)
             self.cibles_layout.addWidget(carte)
         self.cibles_hint.setText(
-            "Aucune photo dans LIGHT." if not groupes else
-            f"{len(groupes)} série(s) trouvée(s) — une série = même cible, même pose, même gain.")
+            tr("Aucune photo dans LIGHT.") if not groupes else
+            tr("{} série(s) trouvée(s) — une série = même cible, même pose, même gain.").format(len(groupes)))
         self._maj_bouton()
 
     def _travail(self, plan):
@@ -2208,20 +2644,20 @@ class OscStudioWindow(QWidget):
         if not nb:
             self.empile_etat.setText("")
         elif deja == nb:
-            self.empile_etat.setText("✓  Déjà fait — rien à refaire")
+            self.empile_etat.setText(tr("✓  Déjà fait — rien à refaire"))
             self.empile_etat.setStyleSheet(f"color:{VERT}; border:1px solid {VERT};")
         else:
-            self.empile_etat.setText("À faire" if not deja else f"À faire pour {nb - deja} série(s) sur {nb}")
+            self.empile_etat.setText(tr("À faire") if not deja else tr("À faire pour {} série(s) sur {}").format(nb - deja, nb))
             self.empile_etat.setStyleSheet(f"color:{ORANGE}; border:1px solid {ORANGE};")
         self.empile_etat.setVisible(bool(nb))
         if self._worker is None:
             if nb and deja == nb:
-                texte = "✨   Refaire la finition  (quelques secondes)"
+                texte = tr("✨   Refaire la finition  (quelques secondes)")
             elif nb:
-                texte = "🚀   Empiler puis finir  (plusieurs minutes)"
+                texte = tr("🚀   Empiler puis finir  (plusieurs minutes)")
             else:
-                texte = "🚀   Lancer le traitement"
-            self.run_btn.setText(texte + (f"  — {nb} séries" if nb > 1 else ""))
+                texte = tr("🚀   Lancer le traitement")
+            self.run_btn.setText(texte + (tr("  — {} séries").format(nb) if nb > 1 else ""))
 
     # =====================================================================
     #  Siril
@@ -2231,16 +2667,15 @@ class OscStudioWindow(QWidget):
             self.siril = s.SirilInterface()
             self.siril.connect()
             self.connected = True
-            self.conn_lbl.setText("●  Siril connecté")
+            self.conn_lbl.setText(tr("●  Siril connecté"))
             self.conn_lbl.setStyleSheet(f"color:{VERT};")
         except SirilConnectionError as e:
             self.connected = False
-            self.conn_lbl.setText("●  Siril non connecté")
+            self.conn_lbl.setText(tr("●  Siril non connecté"))
             self.conn_lbl.setStyleSheet(f"color:{ROUGE};")
             QMessageBox.critical(
-                self, "Connexion impossible",
-                f"Impossible de se connecter à Siril :\n{e}\n\n"
-                "Lance ce script depuis le menu Scripts > Scripts Python de Siril.")
+                self, tr("Connexion impossible"),
+                tr("Impossible de se connecter à Siril :\n{}\n\nLance ce script depuis le menu Scripts > Scripts Python de Siril.").format(e))
 
     def _set_controls_enabled(self, enabled):
         for w in (self.pipeline_combo, self.dir_edit, self.browse_btn, self.nuit_btn,
@@ -2260,7 +2695,7 @@ class OscStudioWindow(QWidget):
 
         self._set_controls_enabled(False)
         self.run_btn.setEnabled(False)
-        self.run_btn.setText("Traitement en cours…")
+        self.run_btn.setText(tr("Traitement en cours…"))
         self.stop_btn.setEnabled(True)
         self.log_view.clear()
         self.progress.setValue(0)
@@ -2270,7 +2705,7 @@ class OscStudioWindow(QWidget):
             p = t.plan
             self._append_log(f"{p.nom} : {len(p.groupe.photos)} photos — " + " · ".join(p.notes))
             if t.finition_seule:
-                self._append_log(f"{p.nom} : empilement déjà fait → finition seule")
+                self._append_log(tr("{} : empilement déjà fait → finition seule").format(p.nom))
             else:
                 self._append_log(f"{p.nom} : empilement — " + " · ".join(
                     f"{r.libelle} : {r.libelle_de(t.empilement[r.cle])}" for r in t.pipeline.empilement))
@@ -2288,8 +2723,8 @@ class OscStudioWindow(QWidget):
         if self._worker is not None:
             self._worker.request_stop()
             self.stop_btn.setEnabled(False)
-            self.stop_btn.setText("Arrêt…")
-            self._dire("Arrêt demandé — fin de la commande en cours…")
+            self.stop_btn.setText(tr("Arrêt…"))
+            self._dire(tr("Arrêt demandé — fin de la commande en cours…"))
 
     def _dire(self, texte):
         """Le message sous le bouton (caché quand il n'y a rien à dire)."""
@@ -2308,7 +2743,7 @@ class OscStudioWindow(QWidget):
             self._worker.wait()
         self._worker = None
         self._set_controls_enabled(True)
-        self.stop_btn.setText("Arrêter")
+        self.stop_btn.setText(tr("Arrêter"))
         self.stop_btn.setEnabled(False)
         self.redo_check.setChecked(False)      # un réempilement forcé ne vaut qu'une fois
         nuit = bilan.resultats[0].travail.plan.nuit if bilan.resultats else None
@@ -2321,25 +2756,25 @@ class OscStudioWindow(QWidget):
             self._montrer_resultat(nuit, reussis, avertis)
         if bilan.connexion_perdue or (not bilan.resultats):
             self.connected = False
-            self.conn_lbl.setText("●  Siril non connecté")
+            self.conn_lbl.setText(tr("●  Siril non connecté"))
             self.conn_lbl.setStyleSheet(f"color:{ROUGE};")
-            self._dire("Connexion à Siril perdue.")
-            QMessageBox.critical(self, "Connexion perdue",
-                                 bilan.connexion_perdue or "Siril ne répond plus.")
+            self._dire(tr("Connexion à Siril perdue."))
+            QMessageBox.critical(self, tr("Connexion perdue"),
+                                 bilan.connexion_perdue or tr("Siril ne répond plus."))
         elif bilan.arrete:
-            self._dire("Arrêté.")
+            self._dire(tr("Arrêté."))
         elif bilan.echecs:
-            self._dire("⚠  Terminé avec des erreurs — voir le journal détaillé.")
+            self._dire(tr("⚠  Terminé avec des erreurs — voir le journal détaillé."))
             self.journal_btn.setChecked(True)
             QMessageBox.critical(
-                self, "Erreur de traitement",
-                ("Réussies : " + ", ".join(r.nom for r in reussis) + "\n\n" if reussis else "")
-                + "En échec :\n" + "\n".join(f"{r.nom} : {r.erreur}" for r in bilan.echecs))
+                self, tr("Erreur de traitement"),
+                (tr("Réussies : ") + ", ".join(r.nom for r in reussis) + "\n\n" if reussis else "")
+                + tr("En échec :\n") + "\n".join(f"{r.nom} : {r.erreur}" for r in bilan.echecs))
         elif avertis:
-            self._dire("⚠  Terminé, avec " + ("un filtre sauté" if len(avertis) == 1
-                                   else f"{len(avertis)} filtres sautés") + " — voir sous « Résultat ».")
+            self._dire(tr("⚠  Terminé, avec ") + (tr("un filtre sauté") if len(avertis) == 1
+                                   else tr("{} filtres sautés").format(len(avertis))) + tr(" — voir sous « Résultat »."))
         else:
-            self._dire("✅  Terminé : " + ", ".join(
+            self._dire(tr("✅  Terminé : ") + ", ".join(
                 f"{r.nom} ({r.duree / 60:.0f} min)" if r.duree >= 90 else f"{r.nom} ({r.duree:.0f} s)"
                 for r in reussis))
 
@@ -2362,7 +2797,7 @@ class OscStudioWindow(QWidget):
                 largeur, int(largeur * 0.68), Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation))
         else:
-            self.preview_lbl.setText("(pas d'aperçu)")
+            self.preview_lbl.setText(tr("(pas d'aperçu)"))
         # La recette de cette image : pratique pour comparer deux essais
         t = dernier.travail
         recette = " · ".join(r.libelle_de(t.finition[r.cle]) if r.cle in ("gradient", "zoom")
@@ -2370,7 +2805,7 @@ class OscStudioWindow(QWidget):
                              for r in t.pipeline.finition)
         duree = f"{dernier.duree / 60:.0f} min" if dernier.duree >= 90 else f"{dernier.duree:.0f} s"
         self.resultat_resume.setText(
-            ("Finition seule" if t.finition_seule else "Empilement + finition") + f" en {duree}  —  {recette}")
+            (tr("Finition seule") if t.finition_seule else tr("Empilement + finition")) + f" en {duree}  —  {recette}")
         self.resultat.setVisible(True)
         # Amener le résultat sous les yeux (il est en bas de la zone qui défile)
         QTimer.singleShot(80, lambda: self.scroll.ensureWidgetVisible(self.resultat, 0, 40))
@@ -2387,8 +2822,8 @@ class OscStudioWindow(QWidget):
     def closeEvent(self, event):
         if self._worker is not None and self._worker.isRunning():
             reply = QMessageBox.question(
-                self, "Traitement en cours",
-                "Un traitement est en cours. L'arrêter et fermer la fenêtre ?",
+                self, tr("Traitement en cours"),
+                tr("Un traitement est en cours. L'arrêter et fermer la fenêtre ?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
             if reply != QMessageBox.StandardButton.Yes:
                 event.ignore()
@@ -2453,17 +2888,69 @@ class OscStudioWindow(QWidget):
         <code>Cible_processed.tif</code> (fini), dans le dossier de la nuit. Tes
         photos d'origine ne sont jamais modifiées.</p>
         """
+        if LANGUE == "en":
+            html = html[:html.index("<h2>")] + AIDE_ANGLAIS.replace("@VERSION@", VERSION)
         dlg = QDialog(self)
-        dlg.setWindowTitle("Aide")
+        dlg.setWindowTitle(tr("Aide"))
         dlg.setMinimumSize(580, 560)
         lay = QVBoxLayout(dlg)
         browser = QTextBrowser()
         browser.setHtml(html)
         lay.addWidget(browser)
-        fermer = QPushButton("Fermer")
+        fermer = QPushButton(tr("Fermer"))
         fermer.clicked.connect(dlg.accept)
         lay.addWidget(fermer)
         dlg.exec()
+
+
+AIDE_ANGLAIS = """
+        <h2>OSC Studio @VERSION@</h2>
+        <p>Choose the <b>night folder</b> written by N.I.N.A. (e.g.
+        <code>Astro/2026-09-23</code>). The app reads every frame, finds the targets
+        and works with what is there. <b>Only the light frames are required.</b></p>
+
+        <h3>Darks</h3>
+        <p>Those of the night if they match (same exposure, gain, temperature).
+        Otherwise a master from the <b>library</b> (<code>_Bibliotheque_Darks</code>,
+        next to your nights). Every master that is built is stored there: darks shot
+        <b>once</b> (cap on, dark cloth, same settings, same temperature) then serve
+        all your nights.</p>
+
+        <h3>Flats</h3>
+        <p>They correct vignetting (dark corners) and dust. Shoot them
+        <b>at the end of the night without touching the focus</b>: white t-shirt
+        + tablet screen, 20 to 30 frames, histogram in the middle. No bias needed
+        with the SV405CC: a synthetic bias is computed.</p>
+
+        <h3>Two stages: stacking, then finishing</h3>
+        <p><b>Stacking</b> (several minutes) adds your frames together and writes
+        <code>Target.fit</code>. <b>Finishing</b> (a few seconds) starts from that
+        file and applies the chosen filters. Change a finishing choice and run
+        again: the app redoes <b>only</b> the finishing. Try, compare, repeat.</p>
+        <ul>
+          <li><b>Frame selection</b> — drops the least sharp frames (wind, tracking, cloud).</li>
+          <li><b>Image edges</b> — crops to the area seen by every frame.</li>
+          <li><b>Sky background</b> — removes the glow of light pollution.
+              “City sky” for a strong, uneven glow.</li>
+          <li><b>Final framing</b> — zoom on the centre: useful for a galaxy
+              shot with a short lens.</li>
+          <li><b>Brightness</b> — the stronger the stretch, the more the background
+              and noise come up.</li>
+          <li><b>Noise</b>, <b>more vivid colours</b> — adjust by eye.</li>
+        </ul>
+
+        <h3>Colours</h3>
+        <p>The sensor is recognised from the camera (SV405CC → Sony IMX294) and the
+        image centre from the target N.I.N.A. pointed at. Internet is needed
+        (Gaia catalogue) the <b>first</b> time; the calibrated image is then kept
+        aside for later finishing runs. Without Internet the image still comes out
+        and the app tells you the colours are not calibrated.</p>
+
+        <h3>What comes out</h3>
+        <p><code>Target.fit</code> (linear, to process by hand) and
+        <code>Target_processed.tif</code> (finished), in the night folder. Your
+        original frames are never modified.</p>
+        """
 
 
 def main():

@@ -1,6 +1,6 @@
 # Siril OSC Studio
 
-**Version 0.4.0 🚧**
+**Version 0.5.0 🚧**
 
 Traitement guidé pour **caméra couleur (OSC)** dans [Siril](https://siril.org) 1.4.x,
 pensé pour s'enchaîner avec le plugin N.I.N.A. [Mode Débutant](https://github.com/TSpwn/ModeDebutant) :
@@ -100,6 +100,16 @@ les nuits.
 - **Place sur le disque** : l'empilement écrit ~14 fois la taille des photos
   (35 Go pour 119 photos de 23 Mo), supprimés à la fin. L'app vérifie la place
   avant de commencer.
+
+### Langue / Language
+
+Français ou anglais : bouton **English / Français** en haut de la fenêtre (le choix
+s'applique au lancement suivant). Sans choix enregistré, l'app prend la langue de
+l'ordinateur.
+
+*French or English: use the **English / Français** button at the top of the window
+(applied at the next start). With no saved choice, the app follows the system language.
+To add a language, see `ANGLAIS` and `tr()` at the top of `OSC_Studio.py`.*
 
 ### Installation
 

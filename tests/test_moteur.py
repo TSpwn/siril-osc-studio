@@ -12,6 +12,7 @@ Les nuits sont de faux dossiers N.I.N.A. fabriqués dans un dossier temporaire
 (des FITS réduits à leur en-tête).
 """
 
+import os
 import json
 import shutil
 import sys
@@ -21,6 +22,10 @@ import unittest
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent.parent / "OSC_Studio.py"
+
+
+# Les tests comparent des textes français : on fige la langue du moteur.
+os.environ["OSC_STUDIO_LANG"] = "fr"
 
 
 def charger_moteur():
