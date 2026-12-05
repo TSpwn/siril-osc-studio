@@ -1,6 +1,6 @@
 # Siril OSC Studio
 
-**Version 0.3.0 🚧**
+**Version 0.4.0 🚧**
 
 Traitement guidé pour **caméra couleur (OSC)** dans [Siril](https://siril.org) 1.4.x,
 pensé pour s'enchaîner avec le plugin N.I.N.A. [Mode Débutant](https://github.com/TSpwn/ModeDebutant) :
@@ -33,7 +33,36 @@ Astro/                         ← où N.I.N.A. enregistre (ex. C:\Astro)
 2. **Les cibles** — N.I.N.A. range toutes les cibles d'une nuit dans le même
    `LIGHT/` ; l'app les sépare d'après l'en-tête FITS (cible, pose, gain). Une
    carte par série, avec ce qu'elle aura : darks, flats, calibration couleur.
-3. **Le traitement** — type de cible, étapes, **Lancer**. Aperçu à la fin.
+3. **Le traitement** — type de cible, choix d'empilement et de finition,
+   **Lancer**. Aperçu à la fin.
+
+### Deux temps : empilement, puis finition
+
+| | Ce que ça fait | Durée (119 photos de 30 s) |
+|---|---|---|
+| **Empilement** | calibre, trie, aligne, recadre, additionne → `M81.fit` (linéaire) | ~6 min, **une seule fois** |
+| **Finition** | applique les filtres choisis à `M81.fit` → `M81_processed.tif` | ~1 min la première fois, **2 à 15 s ensuite** |
+
+Tant que les photos et les choix d'empilement n'ont pas changé, **relancer ne
+refait que la finition** : on change un filtre, on relance, on compare. L'image
+« fond retiré + couleurs calibrées » est gardée de côté, donc les finitions
+suivantes n'ont plus besoin d'Internet.
+
+| Choix | Valeurs | Par défaut |
+|---|---|---|
+| Tri des photos *(empilement)* | toutes · écarter les 10 / 20 / 30 % les moins nettes | 10 % |
+| Bords de l'image *(empilement)* | recadrer sur la zone commune · garder tout le cadre | zone commune |
+| Fond de ciel | aucun · simple · ciel de ville · très fort | ciel de ville (couleur), simple (nébuleuse) |
+| Couleurs | calibrées sur les étoiles (SPCC, secours PCC) · non | calibrées |
+| Cadrage final | image entière · resserré · zoom ×2 · zoom ×3 | entière |
+| Dominante verte | laisser · retirer | retirer |
+| Luminosité (étirement) | aucun · doux · normal · fort | normal |
+| Bruit | aucun · léger · fort | léger |
+| Couleurs plus vives | non · un peu · beaucoup | un peu |
+
+Si un filtre échoue (pas d'Internet pour les couleurs…), l'image sort quand même
+et l'app **dit lequel a été sauté**. Le script Siril exact du dernier traitement
+est rangé dans `_OSC_Studio/<Cible>/dernier_traitement.ssf`.
 
 ### Seules les photos sont obligatoires
 
@@ -56,10 +85,21 @@ les nuits.
   N.I.N.A.), pas sur `RA/DEC` (la position que *croit* la monture, fausse de
   plusieurs degrés sans synchronisation).
 - **SPCC** : capteur reconnu d'après `INSTRUME` (SV405CC → Sony IMX294…). Il faut
-  Internet (Gaia DR3). En cas d'échec, l'image sort quand même.
-- **Gradient** : `subsky -rbf` en couleur (ciel de ville) ; plan de degré 1 en
+  Internet (Gaia DR3) ; si SPCC échoue, `pcc` est tenté ; si tout échoue, l'image
+  sort quand même, avec un avertissement.
+- **Fond de ciel** : `subsky -rbf -tolerance=5` en couleur. Avec la tolérance
+  d'origine (1.0), le côté clair d'un voile de ville était *ignoré* au lieu d'être
+  retiré ; sur M81 le fond est maintenant ~10 fois plus plat. Plan de degré 1 en
   bande étroite (préserve les grandes nébulosités).
-- L'ordre est critique : SPCC sur données **linéaires**, puis `autostretch -linked`.
+- **Ordre des filtres** (fixe) : fond → couleurs → cadrage → vert → étirement →
+  bruit → saturation. SPCC sur données **linéaires** ; le débruitage **après**
+  l'étirement (avant, il sème des carrés noirs autour des étoiles).
+- **Siril 1.4.4, `rmgreen`** : la commande laisse l'image dans un état où `crop`
+  est refusé et où `denoise` travaille sur l'image d'avant l'étirement. L'app
+  enregistre et recharge l'image juste après pour contourner.
+- **Place sur le disque** : l'empilement écrit ~14 fois la taille des photos
+  (35 Go pour 119 photos de 23 Mo), supprimés à la fin. L'app vérifie la place
+  avant de commencer.
 
 ### Installation
 
@@ -68,14 +108,28 @@ les nuits.
 3. **Scripts → Scripts Python → OSC_Studio**. PyQt6 s'installe tout seul au
    premier lancement.
 
+**Sans ouvrir Siril (Windows)** : double-clique `Lancer_OSC_Studio.cmd`, rangé à
+côté de `OSC_Studio.py`. Il démarre Siril sans sa fenêtre et ouvre OSC Studio
+directement ; la fenêtre noire est le journal de Siril. Un raccourci vers ce
+fichier, posé sur le bureau, fait le même travail.
+
 Les deux `.ssf` (`OSC_Full_Color`, `OSC_Nebula_HaOIII`) restent disponibles pour
 l'ancienne organisation `lights/darks/flats/biases` complète.
 
 ### Testé
 
-Siril 1.4.4, sur les vraies données d'une nuit N.I.N.A. (SV405CC + 135 mm, M81) :
-darks de la nuit, master de bibliothèque, flats + bias synthétique, résolution et
-SPCC (1 219 étoiles). L'interface Qt, elle, n'a pas encore tourné sur macOS.
+Siril 1.4.4, sur les vraies données d'une nuit N.I.N.A. (SV405CC + 135 mm, M81,
+119 photos + 15 darks), sans interface (`siril-cli` + `pyscript`) : traitement
+complet, finitions seules, zoom, chaîne nébuleuse (sur les mêmes photos, faute de
+nuit en dual-band). Le moteur a ses tests, sans Siril ni Qt :
+
+```
+python tests/test_moteur.py
+```
+
+Pas encore vérifié : une vraie nuit avec filtre dual-band, des flats réels avec
+la nouvelle mécanique, la fenêtre lancée depuis le menu de Siril (elle n'a tourné
+qu'avec un faux Siril), macOS.
 
 ---
 
@@ -87,6 +141,12 @@ Pick the **night folder** written by N.I.N.A. (`LIGHT/`, optional `DARK/`, `FLAT
 bias from `OFFSET` (known cameras). Plate solve is centred on `OBJCTRA/OBJCTDEC`,
 SPCC sensor from `INSTRUME`. Outputs `<Target>.fit` and `<Target>_processed.tif`
 in the night folder; your original frames are never modified.
+
+Since 0.4.0 the work is split in two: **stacking** (slow, done once: frame
+selection by wFWHM, two-pass registration, crop to the common area) and
+**finishing** (fast, repeatable: background, colour calibration, final crop,
+green removal, stretch, denoise, saturation). If the stack already matches the
+frames and stacking choices, only the finishing is redone.
 
 ### License
 

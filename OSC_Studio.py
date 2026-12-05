@@ -33,14 +33,24 @@ toutes les nuits aux mêmes réglages.
 Sorties, dans le dossier de la nuit, une série par cible :
   * <Cible>.fit            -> empilement linéaire brut (à retraiter à la main)
   * <Cible>_processed.tif  -> TIFF 16-bit traité
-  * <Cible>_preview.png    -> aperçu
+  * <Cible>_preview.jpg    -> aperçu
 Le travail intermédiaire se fait dans `<nuit>/_OSC_Studio/<Cible>/` (liens vers
 tes fichiers d'origine, jamais modifiés ni déplacés).
 
+Deux temps (version 0.4.0) :
+  * l'EMPILEMENT, long, fait une fois : tri des photos les moins nettes,
+    alignement, recadrage sur la zone commune -> <Cible>.fit ;
+  * la FINITION, rapide, refaisable à volonté avec d'autres choix : fond de
+    ciel, couleurs, cadrage final, vert, étirement, bruit, saturation. Si
+    l'empilement existe déjà avec les mêmes photos et les mêmes choix, l'app ne
+    refait QUE la finition.
+
 Architecture (volontairement extensible) :
-  * le « moteur » (lecture des en-têtes, inventaire, plan, programme Siril) ne
-    dépend ni de Qt ni de Siril : il se teste seul ;
-  * un pipeline = un objet Pipeline ; une étape optionnelle = un objet Step.
+  * le « moteur » (lecture des en-têtes, inventaire, plan, programme Siril,
+    exécution) ne dépend ni de Qt ni de Siril : il se teste seul
+    (`python tests/test_moteur.py`) ;
+  * un type de cible = un objet Pipeline ; un choix offert à l'utilisateur = un
+    objet Reglage (l'interface fabrique un menu par Reglage, sans les connaître).
 
 Portabilité macOS / Windows : pathlib partout, chemins transmis à Siril en
 notation POSIX entre guillemets, liens physiques (repli : copie).
@@ -57,6 +67,8 @@ import sys
 # Réglages mémorisés entre deux lancements. Dans le dossier personnel (et non
 # dans le dépôt) pour ne pas le polluer ; chemin construit via pathlib.
 SETTINGS_PATH = Path.home() / ".osc_studio_settings.json"
+
+VERSION = "0.4.0"
 
 # Dossier de travail créé DANS la nuit, et bibliothèque de darks À CÔTÉ des nuits
 DOSSIER_TRAVAIL = "_OSC_Studio"
@@ -506,62 +518,271 @@ def materialiser(plan: Plan):
 
 
 # =============================================================================
-#  PIPELINES ET PROGRAMME SIRIL
+#  LES CHOIX : COMMENT EMPILER, COMMENT FINIR
 # =============================================================================
+#
+# Le traitement se fait en DEUX TEMPS, et c'est voulu :
+#
+#   1. L'EMPILEMENT (long : plusieurs minutes). Il calibre, aligne et additionne
+#      les photos. Il produit `<Cible>.fit`, l'image « linéaire » : toute
+#      l'information de la nuit y est, mais elle paraît presque noire tant
+#      qu'on ne l'a pas étirée.
+#   2. La FINITION (rapide : une minute ou deux). Elle part TOUJOURS de
+#      `<Cible>.fit` et lui applique les filtres choisis, dans un ordre fixe :
+#      fond de ciel -> couleurs -> cadrage -> vert -> étirement -> bruit ->
+#      saturation.
+#
+# Comme la finition ne modifie jamais `<Cible>.fit`, on peut la refaire autant
+# de fois qu'on veut avec d'autres choix sans réempiler : c'est ce qui permet
+# d'ESSAYER les filtres au lieu de deviner.
+#
+# Raccourci dans la finition : l'image « fond retiré + couleurs calibrées » est
+# mise de côté dans le dossier de travail (`base_….fit`). Tant qu'on ne change
+# ni le choix du fond de ciel ni celui des couleurs, les finitions suivantes
+# repartent de là : plus besoin d'Internet, et quelques secondes au lieu d'une
+# minute. (Et le serveur du catalogue d'étoiles refuse de répondre quand on
+# l'interroge trop souvent — vu le 4 déc 2026 après une quinzaine d'essais.)
 
 @dataclass
-class Step:
-    """Étape post-stack activable/désactivable (une case à cocher)."""
-    key: str
-    label: str
-    enabled: bool = True
+class Choix:
+    """Une valeur possible d'un réglage (une ligne de son menu déroulant)."""
+    cle: str
+    libelle: str
+
+
+@dataclass
+class Reglage:
+    """Un réglage à choix : un menu déroulant dans l'interface.
+
+    L'interface ne connaît PAS la liste des réglages : elle fabrique un menu par
+    objet Reglage. Ajouter un filtre = l'ajouter ici, puis dire dans
+    `programme_finition` quelles commandes Siril il déclenche."""
+    cle: str
+    libelle: str
+    aide: str            # une phrase pour débutant : à quoi ça sert
+    choix: list
+    defaut: str
+
+    def valide(self, valeur):
+        """La valeur si elle existe encore, sinon le choix par défaut (un vieux
+        fichier de réglages ne doit jamais faire planter un traitement)."""
+        return valeur if any(c.cle == valeur for c in self.choix) else self.defaut
+
+    def libelle_de(self, valeur):
+        return next((c.libelle for c in self.choix if c.cle == valeur), valeur)
+
+
+# ---- Empilement --------------------------------------------------------------
+
+TRI = Reglage(
+    "tri", "Tri des photos",
+    "Siril mesure la finesse des étoiles sur chaque photo. Écarter les pires "
+    "(coup de vent, suivi qui a sauté, voile de nuage) donne des étoiles plus fines.",
+    [Choix("toutes", "Garder toutes les photos"),
+     Choix("90", "Écarter les 10 % les moins nettes"),
+     Choix("80", "Écarter les 20 % les moins nettes"),
+     Choix("70", "Écarter les 30 % les moins nettes")],
+    "90")
+
+CADRAGE = Reglage(
+    "cadrage", "Bords de l'image",
+    "Le ciel glisse un peu d'une photo à l'autre : les bords ne sont couverts que "
+    "par une partie des photos et sortent bruités. Recadrer ne garde que la zone "
+    "vue par toutes les photos.",
+    [Choix("commun", "Recadrer sur la zone commune (bords propres)"),
+     Choix("entier", "Garder tout le cadre (bords bruités)")],
+    "commun")
+
+# ---- Finition ------------------------------------------------------------------
+
+
+def _gradient(defaut):
+    return Reglage(
+        "gradient", "Fond de ciel",
+        "La pollution lumineuse éclaire le fond de façon inégale (un côté plus clair "
+        "que l'autre). Ce filtre modélise ce voile et le soustrait.",
+        [Choix("aucun", "Ne pas y toucher"),
+         Choix("simple", "Retrait simple (dégradé régulier, ciel de campagne)"),
+         Choix("ville", "Ciel de ville (voile fort et irrégulier)"),
+         Choix("fort", "Très fort (peut effacer une grande nébuleuse)")],
+        defaut)
+
+
+COULEURS = Reglage(
+    "couleurs", "Couleurs",
+    "Siril reconnaît les étoiles de la photo dans un catalogue et règle les couleurs "
+    "pour qu'elles aient leur vraie teinte. Il faut Internet.",
+    [Choix("etoiles", "Calibrées sur les étoiles (Internet)"),
+     Choix("aucune", "Ne pas calibrer")],
+    "etoiles")
+
+VERT = Reglage(
+    "vert", "Dominante verte",
+    "Un capteur couleur a deux fois plus de pixels verts : il reste souvent un voile "
+    "vert, alors que presque rien n'est vert dans le ciel profond.",
+    [Choix("non", "Laisser"),
+     Choix("oui", "Retirer")],
+    "oui")
+
+ZOOM = Reglage(
+    "zoom", "Cadrage final",
+    "Avec un petit objectif, une galaxie n'occupe qu'un timbre-poste au milieu de "
+    "l'image. Resserrer autour du centre (là où N.I.N.A. a placé la cible) la montre "
+    "en plus grand, et coupe les coins, souvent les plus abîmés.",
+    [Choix("entier", "Image entière"),
+     Choix("75", "Un peu resserré (coins coupés)"),
+     Choix("50", "Zoom ×2 sur le centre"),
+     Choix("33", "Zoom ×3 sur le centre")],
+    "entier")
+
+BRUIT = Reglage(
+    "bruit", "Bruit (grain)",
+    "Lisse le grain du fond de ciel. Trop fort, il donne un aspect « plastique » et "
+    "efface les détails fins.",
+    [Choix("aucun", "Ne pas débruiter"),
+     Choix("leger", "Léger"),
+     Choix("fort", "Fort")],
+    "leger")
+
+ETIREMENT = Reglage(
+    "etirement", "Luminosité (étirement)",
+    "L'image empilée paraît noire : l'étirement éclaircit les zones faibles pour "
+    "faire sortir la cible. Plus il est fort, plus le fond de ciel et le bruit montent.",
+    [Choix("aucun", "Aucun (image linéaire, à retraiter ailleurs)"),
+     Choix("doux", "Doux (fond bien noir)"),
+     Choix("normal", "Normal"),
+     Choix("fort", "Fort (cibles très faibles)")],
+    "normal")
+
+SATURATION = Reglage(
+    "saturation", "Couleurs plus vives",
+    "Renforce les couleurs de la cible sans toucher au fond de ciel.",
+    [Choix("aucune", "Non"),
+     Choix("legere", "Un peu"),
+     Choix("forte", "Beaucoup")],
+    "legere")
+
+# Paramètres Siril derrière chaque choix (regroupés ici pour les retoucher sans
+# chercher dans le code).
+#
+# Fond de ciel. `subsky 1` retire un simple plan incliné. `subsky -rbf` pose une
+# grille de points de mesure sur le fond et tend une surface souple entre eux :
+#   -samples   : points de mesure par ligne ;
+#   -tolerance : un point plus clair que (médiane + tolérance × écart) est jugé
+#                « pas du fond » et ignoré. ⚠ Avec la valeur d'origine (1.0), tout
+#                le côté clair d'un voile de ville était ignoré — donc PAS retiré :
+#                mesuré le 4 déc 2026 sur M81 (fond du simple au triple d'un coin
+#                à l'autre), le fond restait inégal de 30 fois le bruit ; avec 5.0
+#                il tombe à 3 fois.
+#   -smooth    : souplesse de la surface (petit = elle suit les détails du voile,
+#                mais risque d'avaler une nébuleuse étendue).
+FONDS = {
+    "simple": ["subsky", "1"],
+    "ville": ["subsky", "-rbf", "-samples=25", "-tolerance=5.0", "-smooth=0.3"],
+    "fort": ["subsky", "-rbf", "-samples=25", "-tolerance=5.0", "-smooth=0.1"],
+}
+# autostretch -linked <coupure des ombres en sigmas> <niveau du fond, 0 à 1>
+ETIREMENTS = {"doux": ("-2.8", "0.10"), "normal": ("-2.8", "0.16"), "fort": ("-2.8", "0.25")}
+# denoise -mod=<part de l'image débruitée dans le résultat, 0 à 1>
+# ⚠ Toujours APRÈS l'étirement. Essayé le 4 déc 2026 sur M81 : sur l'image
+# linéaire, `denoise` ne lissait presque rien et semait des carrés noirs autour
+# des étoiles ; après l'étirement, il est propre et efficace.
+DEBRUITAGES = {"leger": "0.5", "fort": "1"}
+# satu <quantité> <seuil : 1 = ne touche pas au fond de ciel>
+SATURATIONS = {"legere": "0.25", "forte": "0.5"}
 
 
 @dataclass
 class Pipeline:
-    """Un pipeline complet sélectionnable dans le menu déroulant."""
+    """Un type de cible sélectionnable, avec SES réglages d'empilement et de finition."""
     key: str
     label: str
     description: str
-    post_steps: list
+    empilement: list     # [Reglage]
+    finition: list       # [Reglage], dans l'ordre où les filtres s'appliquent
+
+    def defauts(self, reglages: list) -> dict:
+        return {r.cle: r.defaut for r in reglages}
+
+    def completer(self, valeurs, reglages: list) -> dict:
+        """Des choix complets et valides à partir de choix partiels ou périmés."""
+        valeurs = valeurs or {}
+        return {r.cle: r.valide(valeurs.get(r.cle, r.defaut)) for r in reglages}
 
 
 PIPELINES = [
     Pipeline(
         "color",
         "Couleur — cible large bande",
-        "Cible couleur classique (galaxies, amas, nébuleuses en RVB). "
-        "Débayerise, empile, puis calibre les couleurs (SPCC) avant d'étirer.",
-        [
-            Step("gradient", "Retrait du gradient et de la pollution lumineuse  (subsky RBF)"),
-            Step("color", "Calibration couleur photométrique  (platesolve + spcc)"),
-            Step("green", "Suppression de la dominante verte  (rmgreen)"),
-            Step("stretch", "Étirement automatique -> non linéaire  (autostretch -linked)"),
-        ],
+        "Cible couleur classique (galaxies, amas, nébuleuses sans filtre spécial). "
+        "Les photos sont converties en couleur, alignées, empilées, puis les "
+        "couleurs sont calibrées sur les étoiles.",
+        [TRI, CADRAGE],
+        # « Ciel de ville » par défaut : voir FONDS (essais du 4 déc 2026 sur M81).
+        [_gradient("ville"), COULEURS, ZOOM, VERT, ETIREMENT, BRUIT, SATURATION],
     ),
     Pipeline(
         "nebula",
-        "Nébuleuse — bande étroite dual-band (HOO)",
-        "Cible en bande étroite avec filtre dual-band. Extrait les couches Ha et "
-        "OIII, les empile séparément, compose une image HOO (R=Ha, G=OIII, B=OIII) "
-        "puis l'étire.",
-        [
-            Step("gradient", "Retrait du gradient / fond de ciel  (subsky)"),
-            # Sur du HOO, nettoie les étoiles vertes mais décale l'OIII vers le bleu.
-            Step("green", "Suppression de la dominante verte  (rmgreen)"),
-            Step("stretch", "Étirement automatique -> non linéaire  (autostretch -linked)"),
-        ],
+        "Nébuleuse — filtre dual-band (HOO)",
+        "Nébuleuse photographiée à travers un filtre dual-band (Ha + OIII). Les deux "
+        "couleurs du filtre sont séparées, empilées chacune de leur côté, puis "
+        "recomposées : rouge = Ha, vert et bleu = OIII.",
+        # Pas de recadrage : Ha et OIII sont alignés séparément et doivent
+        # garder exactement la même taille pour être recomposés.
+        [TRI],
+        # Plan incliné par défaut : il ne risque pas de « manger » une grande
+        # nébulosité diffuse, contrairement au modèle RBF.
+        [_gradient("simple"), ZOOM, VERT, ETIREMENT, BRUIT, SATURATION],
     ),
 ]
 
 
+def pipeline_par_cle(cle):
+    return next((p for p in PIPELINES if p.key == cle), PIPELINES[0])
+
+
+@dataclass
+class Travail:
+    """Une série à traiter, avec SES choix (chaque série peut avoir les siens)."""
+    plan: Plan
+    pipeline: Pipeline
+    empilement: dict              # cle du réglage -> cle du choix
+    finition: dict
+    finition_seule: bool = False  # l'empilement existe déjà : on ne refait que la finition
+
+    def __post_init__(self):
+        self.empilement = self.pipeline.completer(self.empilement, self.pipeline.empilement)
+        self.finition = self.pipeline.completer(self.finition, self.pipeline.finition)
+
+
+# =============================================================================
+#  PROGRAMME SIRIL
+# =============================================================================
+
 @dataclass
 class Etape:
-    """Un bloc de commandes Siril. Fatale = son échec arrête la série ; sinon
-    on note l'échec et on passe au bloc suivant (ex. SPCC hors ligne)."""
+    """Un bloc de commandes Siril.
+
+    * fatale   : son échec arrête la série. Sinon on note l'échec, on prévient
+                 l'utilisateur avec `si_echec`, et on passe au bloc suivant.
+    * secours  : autres commandes à tenter si le bloc (non fatal) échoue.
+    * exige    : clé(s) de blocs précédents ; si l'un a échoué, celui-ci est
+                 sauté (inutile de calibrer les couleurs sans astrométrie).
+    * calcul   : pour un bloc qui dépend de la TAILLE de l'image chargée (connue
+                 seulement pendant l'exécution) : fonction (largeur, hauteur) ->
+                 commandes. `commandes` reste alors vide."""
     phase: str
     commandes: list      # [[commande, arg, …], …]
     fatale: bool = True
+    cle: str = ""
+    exige: object = ""       # une clé, ou un tuple de clés
+    secours: list = None
+    si_echec: str = ""
+    calcul: object = None
+
+    @property
+    def poids(self):
+        return len(self.commandes) or 1
 
 
 def _coordonnees_cible(ref: Photo):
@@ -577,10 +798,23 @@ def _coordonnees_cible(ref: Photo):
     return ra.replace(" ", ":") + "," + dec.replace(" ", ":")
 
 
-def programme(plan: Plan, pipeline: Pipeline, etapes_actives: dict) -> list:
-    """La suite de commandes Siril pour une série (exécutée dans `plan.travail`)."""
-    E = []
-    E.append(Etape("Préparation", [["cd", chemin_siril(plan.travail)]]))
+def _recadrage_central(largeur, hauteur, part):
+    """Commande `crop` qui garde le rectangle central (part = 0,5 -> zoom ×2)."""
+    w, h = max(16, int(largeur * part)), max(16, int(hauteur * part))
+    return ["crop", str((largeur - w) // 2), str((hauteur - h) // 2), str(w), str(h)]
+
+
+def _filtre_tri(tri):
+    """Option Siril qui ne garde que les N % de photos aux étoiles les plus fines.
+    wFWHM = largeur des étoiles pondérée par leur nombre : une photo voilée par
+    un nuage (peu d'étoiles) est pénalisée aussi."""
+    return [] if tri == "toutes" else [f"-filter-wfwhm={tri}%"]
+
+
+def programme_empilement(travail: Travail) -> list:
+    """Calibration, alignement, empilement -> `<nuit>/<nom>.fit` (linéaire)."""
+    plan, pipeline, choix = travail.plan, travail.pipeline, travail.empilement
+    E = [Etape("Préparation", [["cd", chemin_siril(plan.travail)]])]
 
     biais_flats = None
     if plan.flats:
@@ -627,27 +861,32 @@ def programme(plan: Plan, pipeline: Pipeline, etapes_actives: dict) -> list:
         sequence = "pp_light"
     E.append(Etape("Photos : conversion et calibration", lights))
 
+    tri = _filtre_tri(choix.get("tri", "toutes"))
     sortie = plan.nuit / plan.nom
     if couleur:
-        E.append(Etape("Alignement et empilement", [
-            ["register", sequence],
+        # Alignement en DEUX passes : la première mesure toutes les photos
+        # (étoiles, netteté, décalage) et choisit la meilleure comme référence ;
+        # la seconde ne recalcule QUE les photos gardées par le tri.
+        applique = ["seqapplyreg", sequence, *tri]
+        if choix.get("cadrage") == "commun":
+            applique.append("-framing=min")
+        E.append(Etape("Alignement des photos", [["register", sequence, "-2pass"], applique]))
+        E.append(Etape("Empilement", [
             ["stack", "r_" + sequence, "rej", "3", "3", "-norm=addscale", "-output_norm",
              "-rgb_equal", "-32b", "-out=result"],
             ["load", "result"], ["mirrorx", "-bottomup"],
             ["save", chemin_siril(sortie)]]))
     else:
-        E.append(Etape("Extraction Ha / OIII, alignement et empilement", [
-            ["seqextract_HaOIII", sequence, "-resample=ha"],
-            ["register", "Ha_" + sequence],
-            ["stack", "r_Ha_" + sequence, "rej", "3", "3", "-norm=addscale", "-output_norm",
-             "-32b", "-out=results_00001"],
-            ["mirrorx_single", "results_00001"],
-            ["register", "OIII_" + sequence],
-            ["stack", "r_OIII_" + sequence, "rej", "3", "3", "-norm=addscale", "-output_norm",
-             "-32b", "-out=results_00002"],
-            ["mirrorx_single", "results_00002"],
+        E.append(Etape("Séparation Ha / OIII", [["seqextract_HaOIII", sequence, "-resample=ha"]]))
+        for numero, couche in (("00001", "Ha"), ("00002", "OIII")):
+            E.append(Etape(f"Alignement et empilement {couche}", [
+                ["register", f"{couche}_{sequence}"],
+                ["stack", f"r_{couche}_{sequence}", "rej", "3", "3", "-norm=addscale",
+                 "-output_norm", "-32b", *tri, f"-out=results_{numero}"],
+                ["mirrorx_single", f"results_{numero}"]]))
+        E.append(Etape("Composition HOO", [
             ["register", "results", "-transf=shift", "-interp=none"],
-            # Renormalisation OIII sur les statistiques de Ha (PixelMath)
+            # Renormalisation de l'OIII sur les statistiques du Ha (PixelMath)
             ["pm", "$r_results_00002$*mad($r_results_00001$)/mad($r_results_00002$)"
                    "-mad($r_results_00001$)/mad($r_results_00002$)*median($r_results_00002$)"
                    "+median($r_results_00001$)"],
@@ -655,40 +894,113 @@ def programme(plan: Plan, pipeline: Pipeline, etapes_actives: dict) -> list:
             ["rgbcomp", "r_results_00001", "OIII_renorm", "OIII_renorm", "-out=result"],
             ["load", "result"],
             ["save", chemin_siril(sortie)]]))
+    return E
 
-    # -- Étapes optionnelles, dans l'ordre (SPCC AVANT l'étirement) --
-    if etapes_actives.get("gradient"):
-        # Couleur : RBF, qui suit les gradients tordus d'un ciel de ville (testé
-        # le 23 sept 2026 sur M81 : bien meilleur que le plan de degré 1).
-        # Nébuleuse : plan de degré 1, qui ne risque pas de manger une grande
-        # nébulosité diffuse.
-        commande = (["subsky", "-rbf", "-samples=20", "-tolerance=1.0", "-smooth=0.5"]
-                    if couleur else ["subsky", "1"])
-        E.append(Etape("Retrait du gradient", [commande], fatale=False))
-    if couleur and etapes_actives.get("color"):
-        ref = plan.groupe.reference
-        resolution = ["platesolve"]
-        centre = _coordonnees_cible(ref)
-        if centre:
-            resolution.append(centre)
-        focale, pixel = _nombre(ref.entete.get("FOCALLEN")), _nombre(ref.entete.get("XPIXSZ"))
-        if focale:
-            resolution.append(f"-focal={focale:g}")
-        if pixel:
-            resolution.append(f"-pixelsize={pixel:g}")
-        spcc = ["spcc"]
-        if plan.capteur_spcc:
-            # Siril veut les guillemets AUTOUR de tout l'argument (espace dans le nom)
-            spcc.append(f'"-oscsensor={plan.capteur_spcc}"')
-        # Non fatale : sans Internet ou sans catalogue, l'image sort quand même
-        # (couleurs non calibrées) au lieu de tout perdre.
-        E.append(Etape("Calibration couleur (platesolve + SPCC)", [resolution, spcc], fatale=False))
-    if etapes_actives.get("green"):
-        E.append(Etape("Suppression du vert", [["rmgreen"]], fatale=False))
-    if etapes_actives.get("stretch"):
-        E.append(Etape("Étirement", [["autostretch", "-linked"]], fatale=False))
 
-    E.append(Etape("Sauvegarde du TIFF et de l'aperçu", [
+def programme_finition(travail: Travail) -> list:
+    """Les filtres choisis, appliqués à `<nuit>/<nom>.fit` (jamais modifié)."""
+    plan, pipeline, choix = travail.plan, travail.pipeline, travail.finition
+    couleur = pipeline.key == "color"
+    gradient = choix.get("gradient")
+    calibrer = couleur and choix.get("couleurs") == "etoiles"
+    base = base_existante(travail)
+    if base is not None:
+        # Déjà fait lors d'une finition précédente, avec les mêmes choix
+        E = [Etape("Ouverture de l'image déjà calibrée", [
+            ["cd", chemin_siril(plan.travail)],
+            ["load", chemin_siril(base)]])]
+    else:
+        E = [Etape("Ouverture de l'image empilée", [
+            ["cd", chemin_siril(plan.travail)],
+            ["load", chemin_siril(plan.nuit / plan.nom)]])]
+
+        # Tous les filtres sont NON fatals : si l'un échoue, l'image sort quand
+        # même (sans lui) et l'utilisateur est prévenu — mieux que tout perdre.
+        if gradient in FONDS:
+            E.append(Etape("Fond de ciel", [FONDS[gradient]], fatale=False, cle="fond",
+                           si_echec="Fond de ciel : le retrait a échoué, l'image garde son voile."))
+
+        if calibrer:
+            ref = plan.groupe.reference
+            resolution = ["platesolve"]
+            centre = _coordonnees_cible(ref)
+            if centre:
+                resolution.append(centre)
+            focale, pixel = _nombre(ref.entete.get("FOCALLEN")), _nombre(ref.entete.get("XPIXSZ"))
+            if focale:
+                resolution.append(f"-focal={focale:g}")
+            if pixel:
+                resolution.append(f"-pixelsize={pixel:g}")
+            E.append(Etape("Couleurs : repérage des étoiles (astrométrie)", [resolution],
+                           fatale=False, cle="astrometrie",
+                           si_echec="Couleurs NON calibrées : Siril n'a pas reconnu le champ "
+                                    "d'étoiles (pas d'Internet, ou trop peu d'étoiles)."))
+            spcc = ["spcc"]
+            if plan.capteur_spcc:
+                # Siril veut les guillemets AUTOUR de tout l'argument (espace dans le nom)
+                spcc.append(f'"-oscsensor={plan.capteur_spcc}"')
+            # Secours : `pcc` compare aux couleurs d'un AUTRE catalogue (NOMAD), sur
+            # un autre serveur. Moins précis que SPCC, mais bien mieux que rien
+            # quand le serveur Gaia ne répond pas.
+            E.append(Etape("Couleurs : calibration sur les étoiles", [spcc], fatale=False,
+                           cle="couleurs", exige="astrometrie", secours=[["pcc"]],
+                           si_echec="Couleurs NON calibrées : les catalogues d'étoiles n'ont "
+                                    "pas répondu (Internet ?)."))
+
+        if gradient in FONDS or calibrer:
+            # Mise de côté — seulement si tout ce qui précède a réussi : une image
+            # aux couleurs ratées ne doit pas resservir, on retentera la prochaine fois.
+            E.append(Etape("Mise de côté de l'image calibrée",
+                           [["save", chemin_siril(plan.travail / nom_base(travail))]],
+                           fatale=False, exige=("fond", "astrometrie", "couleurs")))
+
+    zoom = choix.get("zoom", "entier")
+    if zoom != "entier":
+        # AVANT l'étirement : il se règle sur le fond de ciel de ce qu'on garde,
+        # sans être trompé par un coin abîmé qu'on vient de couper. APRÈS les
+        # couleurs : la calibration aime avoir beaucoup d'étoiles. Et AVANT
+        # `rmgreen` : Siril 1.4.4 refuse `crop` après lui (« filtre avec session
+        # de prévisualisation actif »).
+        E.append(Etape("Cadrage final", [], fatale=False,
+                       calcul=lambda largeur, hauteur, part=int(zoom) / 100:
+                       [_recadrage_central(largeur, hauteur, part)],
+                       si_echec="Cadrage final : non appliqué, l'image est restée entière."))
+
+    if choix.get("vert") == "oui":
+        # ⚠ Siril 1.4.4 : après `rmgreen`, l'image reste dans un état bancal
+        # (« session de prévisualisation active ») : `crop` est refusé, et
+        # `denoise` travaille sur l'image d'AVANT l'étirement — résultat gris et
+        # sans étoiles (constaté le 4 déc 2026). Enregistrer puis recharger
+        # l'image remet tout d'aplomb.
+        tampon = chemin_siril(plan.travail / NOM_TAMPON)
+        E.append(Etape("Dominante verte", [["rmgreen"], ["save", tampon], ["load", tampon]],
+                       fatale=False, si_echec="Dominante verte : filtre non appliqué."))
+
+    etirement = choix.get("etirement")
+    etiree = etirement in ETIREMENTS
+    if etiree:
+        # -linked : les trois couleurs sont étirées ENSEMBLE, sinon l'étirement
+        # défait la calibration des couleurs.
+        E.append(Etape("Étirement", [["autostretch", "-linked", *ETIREMENTS[etirement]]],
+                       fatale=False, cle="etirement",
+                       si_echec="Étirement : il a échoué, l'image est restée linéaire (très sombre)."))
+
+    # Débruitage et saturation : seulement sur une image étirée (voir DEBRUITAGES ;
+    # et sur du linéaire, la saturation n'a presque aucun effet visible).
+    bruit = choix.get("bruit")
+    if bruit in DEBRUITAGES and etiree:
+        # -nocosmetic : la chasse aux pixels chauds a déjà été faite à la calibration
+        E.append(Etape("Débruitage", [["denoise", "-nocosmetic", f"-mod={DEBRUITAGES[bruit]}"]],
+                       fatale=False, exige="etirement",
+                       si_echec="Débruitage : filtre non appliqué."))
+
+    saturation = choix.get("saturation")
+    if saturation in SATURATIONS and etiree:
+        E.append(Etape("Couleurs plus vives", [["satu", SATURATIONS[saturation], "1"]],
+                       fatale=False, exige="etirement",
+                       si_echec="Couleurs plus vives : filtre non appliqué."))
+
+    E.append(Etape("Enregistrement de l'image finie", [
         ["savetif", chemin_siril(plan.nuit / f"{plan.nom}_processed")],
         # Aperçu en JPG : le PNG pleine taille pesait 55 Mo
         ["savejpg", chemin_siril(plan.nuit / f"{plan.nom}_preview"), "85"],
@@ -697,17 +1009,185 @@ def programme(plan: Plan, pipeline: Pipeline, etapes_actives: dict) -> list:
     return E
 
 
+def nom_base(travail: Travail) -> str:
+    """Nom de l'image « fond retiré + couleurs calibrées » pour ces choix-là."""
+    couleurs = travail.finition.get("couleurs", "aucune") if travail.pipeline.key == "color" else "aucune"
+    return f"base_{travail.finition.get('gradient', 'aucun')}_{couleurs}"
+
+
+def base_existante(travail: Travail):
+    """Le fichier mis de côté par une finition précédente, s'il peut resservir.
+
+    Jamais quand on réempile : le dossier de travail repart de zéro, et l'image
+    empilée ne sera plus la même."""
+    if not travail.finition_seule:
+        return None
+    for ext in (".fit", ".fits", ".fts"):
+        f = travail.plan.travail / (nom_base(travail) + ext)
+        if f.is_file():
+            return f
+    return None
+
+
+def programme(travail: Travail) -> list:
+    """Tout le programme d'une série (empilement sauté s'il est déjà fait)."""
+    debut = [] if travail.finition_seule else programme_empilement(travail)
+    return debut + programme_finition(travail)
+
+
 def programme_en_ssf(etapes: list) -> str:
-    """Le même programme sous forme de script .ssf (tests, ou pour l'archiver)."""
+    """Le même programme sous forme de script Siril (.ssf) : il est rangé dans le
+    dossier de travail à chaque traitement, pour voir — et rejouer à la main dans
+    Siril — exactement ce qui a été fait."""
     lignes = ["requires 1.4.0"]
     for e in etapes:
-        lignes.append(f"# --- {e.phase}{'' if e.fatale else '  (non fatale)'}")
+        lignes.append(f"# --- {e.phase}{'' if e.fatale else '  (facultatif)'}")
+        if e.calcul is not None:
+            lignes.append("# (commande calculée pendant le traitement, d'après la taille de l'image)")
         lignes += [" ".join(c) for c in e.commandes]
     return "\n".join(lignes) + "\n"
 
 
-def apres_succes(plan: Plan, nettoyer: bool, journal):
-    """Travail de fichiers après une série réussie."""
+# =============================================================================
+#  L'EMPILEMENT EST-IL DÉJÀ FAIT ?
+# =============================================================================
+
+NOM_SIGNATURE = "empilement.json"
+NOM_TAMPON = "finition_tampon"       # image provisoire pendant la finition
+NOM_RECETTE = "dernier_traitement.ssf"
+
+
+def fichier_lineaire(plan: Plan):
+    """L'image empilée de la série si elle existe (Siril choisit l'extension)."""
+    for ext in (".fit", ".fits", ".fts"):
+        f = plan.nuit / (plan.nom + ext)
+        if f.is_file():
+            return f
+    return None
+
+
+def signature(travail: Travail) -> dict:
+    """Tout ce dont dépend l'image empilée : les fichiers utilisés et les choix
+    d'empilement. Si rien de cela n'a changé, réempiler redonnerait la même image."""
+    plan = travail.plan
+
+    def fiche(photos):
+        liste = []
+        for p in photos:
+            try:
+                liste.append([p.chemin.name, p.chemin.stat().st_size])
+            except OSError:
+                liste.append([p.chemin.name, -1])
+        return liste
+
+    return {
+        "version": 1,
+        "pipeline": travail.pipeline.key,
+        "choix": dict(sorted(travail.empilement.items())),
+        "photos": fiche(plan.groupe.photos),
+        "darks": fiche(plan.darks),
+        "dark_bibliotheque": plan.dark_biblio.name if plan.dark_biblio is not None else "",
+        "flats": fiche(plan.flats),
+        "bias": fiche(plan.biais_flats) if plan.flats else [],
+        "bias_synthetique": (plan.biais_synthetique or "") if plan.flats else "",
+    }
+
+
+def empilement_fait(travail: Travail) -> bool:
+    """Vrai si `<Cible>.fit` existe ET a été fabriqué avec exactement les mêmes
+    photos et les mêmes choix : on peut alors ne refaire que la finition."""
+    if fichier_lineaire(travail.plan) is None:
+        return False
+    try:
+        ancienne = json.loads((travail.plan.travail / NOM_SIGNATURE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return ancienne == signature(travail)
+
+
+# =============================================================================
+#  PLACE SUR LE DISQUE
+# =============================================================================
+
+# Pendant l'empilement, Siril écrit chaque photo plusieurs fois (convertie,
+# calibrée + mise en couleur, alignée). Mesuré le 4 déc 2026 sur 119 photos de
+# 23 Mo : voir FACTEUR_DISQUE. Ces fichiers sont supprimés à la fin.
+FACTEUR_DISQUE = {"color": 14.0, "nebula": 8.0}
+
+
+def place_necessaire(travail: Travail) -> int:
+    """Octets à prévoir pour empiler cette série (0 si finition seule)."""
+    if travail.finition_seule:
+        return 0
+    total = 0
+    for p in travail.plan.groupe.photos:
+        try:
+            total += p.chemin.stat().st_size
+        except OSError:
+            pass
+    return int(total * FACTEUR_DISQUE.get(travail.pipeline.key, 8.0))
+
+
+def place_libre(dossier: Path) -> int:
+    try:
+        return shutil.disk_usage(dossier).free
+    except OSError:
+        return -1          # inconnu : on ne bloque pas
+
+
+def en_go(octets) -> str:
+    return f"{octets / 1e9:.0f} Go" if octets >= 10e9 else f"{octets / 1e9:.1f} Go"
+
+
+# =============================================================================
+#  EXÉCUTION (sans Qt : se teste avec siril-cli + pyscript)
+# =============================================================================
+
+@dataclass
+class Resultat:
+    """Ce qu'a donné une série."""
+    travail: Travail
+    reussi: bool = False
+    erreur: str = ""
+    avertissements: list = field(default_factory=list)   # filtres sautés, en clair
+    duree: float = 0.0
+
+    @property
+    def nom(self):
+        return self.travail.plan.nom
+
+
+@dataclass
+class Bilan:
+    resultats: list = field(default_factory=list)
+    arrete: bool = False            # l'utilisateur a demandé l'arrêt
+    connexion_perdue: str = ""      # message si Siril ne répond plus
+
+    @property
+    def reussis(self):
+        return [r for r in self.resultats if r.reussi]
+
+    @property
+    def echecs(self):
+        return [r for r in self.resultats if not r.reussi]
+
+
+class ArretDemande(Exception):
+    pass
+
+
+def ressemble_a_une_coupure(erreur) -> bool:
+    """Quand Siril plante ou se ferme en plein traitement, sirilpy ne lève pas
+    toujours SirilConnectionError : l'erreur parle alors du « pipe » (le tuyau
+    par lequel le script lui parle). Vu le 4 déc 2026 : sans ce test, chaque
+    filtre suivant était noté « échoué » l'un après l'autre."""
+    texte = str(erreur).lower()
+    return any(mot in texte for mot in ("pipe", "_send_command", "canal de communication"))
+
+
+def apres_empilement(travail: Travail, journal):
+    """Travail de fichiers une fois `<Cible>.fit` écrit."""
+    plan = travail.plan
     # Le master dark de cette nuit rejoint la bibliothèque (s'il n'y est pas)
     if plan.darks:
         masters = plan.travail / "masters"
@@ -723,9 +1203,165 @@ def apres_succes(plan: Plan, nettoyer: bool, journal):
                 except OSError as e:
                     journal(f"⚠ Master dark non rangé dans la bibliothèque : {e}")
                 break
-    # Les fichiers intermédiaires (plusieurs Go) ne servent plus
-    if nettoyer:
-        shutil.rmtree(plan.travail / "process", ignore_errors=True)
+    # La signature : c'est elle qui permettra de ne refaire que la finition
+    try:
+        (plan.travail / NOM_SIGNATURE).write_text(
+            json.dumps(signature(travail), indent=1), encoding="utf-8")
+    except OSError as e:
+        journal(f"⚠ Signature de l'empilement non écrite : {e}")
+
+
+def faire_le_menage(plan: Plan, commande):
+    """Supprime les fichiers intermédiaires (des dizaines de Go) : les photos
+    converties / calibrées / alignées, et nos liens vers les photos d'origine.
+    Restent : les masters, la signature, l'image calibrée mise de côté.
+
+    Siril doit d'abord SORTIR du dossier et fermer ce qu'il y a ouvert : sous
+    Windows, on ne peut pas supprimer un dossier dans lequel un programme se
+    trouve encore (constaté le 4 déc 2026 : `process` restait en place)."""
+    for mots in (["close"], ["cd", chemin_siril(plan.nuit)]):
+        try:
+            commande(*mots)
+        except Exception:
+            pass
+    for sous in ("process", "lights", "darks", "flats", "biases"):
+        shutil.rmtree(plan.travail / sous, ignore_errors=True)
+
+
+def executer(travaux: list, commande, journal=None, phase=None, progres=None,
+             arret=None, nettoyer=True, connexion_perdue=(), taille=None) -> Bilan:
+    """Traite les séries l'une après l'autre.
+
+    * commande(*mots)     : exécute UNE commande Siril, lève une exception si elle échoue ;
+    * journal(texte), phase(texte), progres(fait, total) : pour suivre l'avancement ;
+    * arret()             : renvoie True quand l'utilisateur veut arrêter
+                            (pris en compte entre deux commandes) ;
+    * connexion_perdue    : types d'exception qui veulent dire « Siril ne répond
+                            plus » — inutile alors de continuer ;
+    * taille()            : (largeur, hauteur) de l'image chargée dans Siril, pour
+                            les blocs « calculés » (le cadrage final)."""
+    import time
+    journal = journal or (lambda _t: None)
+    phase = phase or (lambda _t: None)
+    progres = progres or (lambda _f, _t: None)
+    arret = arret or (lambda: False)
+
+    programmes = [(t, programme_empilement(t) if not t.finition_seule else [],
+                   programme_finition(t)) for t in travaux]
+    total = sum(e.poids for _, a, b in programmes for e in a + b)
+    fait = 0
+    bilan = Bilan()
+    progres(0, total)
+
+    def lancer(mots):
+        if arret():
+            raise ArretDemande()
+        journal("> " + " ".join(mots))
+        commande(*mots)
+
+    def derouler(etapes, tag, resultat):
+        """Exécute une suite de blocs ; renvoie le nombre de commandes comptées."""
+        nonlocal fait
+        rates = set()
+        for etape in etapes:
+            debut = fait
+            phase(tag + etape.phase)
+            exige = (etape.exige,) if isinstance(etape.exige, str) else tuple(etape.exige)
+            if any(cle and cle in rates for cle in exige):
+                rates.add(etape.cle)              # sauté : un prérequis a échoué
+            else:
+                try:
+                    commandes = etape.commandes
+                    if etape.calcul is not None:
+                        if taille is None:
+                            raise RuntimeError("taille de l'image inconnue")
+                        commandes = etape.calcul(*taille())
+                    for mots in commandes:
+                        lancer(mots)
+                        fait += 1
+                        progres(fait, total)
+                except (ArretDemande, *connexion_perdue):
+                    raise
+                except Exception as e:
+                    if etape.fatale:
+                        raise
+                    journal(f"⚠ « {etape.phase} » a échoué : {e}")
+                    rattrape = False
+                    if etape.secours:
+                        try:
+                            for mots in etape.secours:
+                                lancer(mots)
+                            rattrape = True
+                            journal(f"   → rattrapé par : {' '.join(etape.secours[-1])}")
+                        except (ArretDemande, *connexion_perdue):
+                            raise
+                        except Exception as e2:
+                            journal(f"⚠ secours en échec aussi : {e2}")
+                    if not rattrape:
+                        rates.add(etape.cle)
+                        resultat.avertissements.append(etape.si_echec or f"{etape.phase} : sauté.")
+            fait = debut + etape.poids            # bloc fini, réussi ou sauté
+            progres(fait, total)
+
+    for travail, empilement, finition in programmes:
+        plan = travail.plan
+        tag = f"[{plan.nom}] " if len(programmes) > 1 else ""
+        resultat = Resultat(travail)
+        bilan.resultats.append(resultat)
+        depart = time.time()
+        try:
+            if empilement:
+                besoin, libre = place_necessaire(travail), place_libre(plan.nuit)
+                if 0 <= libre < besoin:
+                    raise RuntimeError(
+                        f"pas assez de place sur le disque : il faut environ {en_go(besoin)} "
+                        f"le temps de l'empilement, il reste {en_go(libre)}.")
+                phase(tag + "Préparation des fichiers")
+                materialiser(plan)
+            elif fichier_lineaire(plan) is None:
+                raise RuntimeError("l'image empilée a disparu : il faut refaire l'empilement.")
+            try:
+                plan.travail.mkdir(parents=True, exist_ok=True)
+                (plan.travail / NOM_RECETTE).write_text(
+                    programme_en_ssf(empilement + finition), encoding="utf-8")
+            except OSError:
+                pass
+            if empilement:
+                derouler(empilement, tag, resultat)
+                apres_empilement(travail, journal)
+            derouler(finition, tag, resultat)
+            resultat.reussi = True
+            for tampon in plan.travail.glob(NOM_TAMPON + ".*"):
+                try:
+                    tampon.unlink()
+                except OSError:
+                    pass
+        except ArretDemande:
+            bilan.arrete = True
+            resultat.erreur = "arrêté"
+        except connexion_perdue as e:
+            bilan.connexion_perdue = str(e) or "Siril ne répond plus."
+            resultat.erreur = "connexion à Siril perdue"
+        except Exception as e:
+            resultat.erreur = str(e)
+            journal(f"ERREUR sur {plan.nom} : {e}")
+        # Ménage : après une série réussie, mais aussi après un empilement
+        # interrompu — ses fichiers à moitié faits ne resserviront pas, le
+        # prochain essai repart de zéro. (Rien à faire après une finition seule.)
+        if empilement and nettoyer:
+            if bilan.connexion_perdue:
+                faire_le_menage(plan, lambda *_: None)     # Siril n'est plus là
+            else:
+                faire_le_menage(plan, commande)
+        elif not resultat.reussi and not bilan.connexion_perdue:
+            try:
+                commande("cd", chemin_siril(plan.nuit))
+            except Exception:
+                pass
+        resultat.duree = time.time() - depart
+        if bilan.arrete or bilan.connexion_perdue:
+            break
+    return bilan
 
 
 # =============================================================================
@@ -748,12 +1384,15 @@ from PyQt6.QtWidgets import (
     QMessageBox, QDialog, QTextBrowser, QProgressBar, QScrollArea, QFrame,
     QListWidget, QListWidgetItem,
 )
-from PyQt6.QtCore import QUrl, QThread, pyqtSignal, Qt
+from PyQt6.QtCore import QUrl, QThread, pyqtSignal, Qt, QEvent, QTimer
 from PyQt6.QtGui import QDesktopServices, QPixmap
 
 
 class ProcessingWorker(QThread):
     """Exécute les séries dans un thread séparé pour ne pas figer la fenêtre.
+
+    Toute la mécanique est dans `executer` (le moteur) ; ce thread ne fait que
+    la brancher sur Siril et sur les signaux Qt.
 
     Règle de sécurité (API sirilpy expérimentale) : SEUL ce thread touche la
     connexion Siril. Le thread principal ne fait que réagir aux signaux ci-dessous
@@ -763,14 +1402,12 @@ class ProcessingWorker(QThread):
     sig_log = pyqtSignal(str)            # ligne à ajouter au journal
     sig_progress = pyqtSignal(int, int)  # (commandes faites, total)
     sig_phase = pyqtSignal(str)          # libellé de l'étape en cours
-    sig_done = pyqtSignal(bool, str, list)   # (tout réussi ?, message, noms réussis)
+    sig_done = pyqtSignal(object)        # le Bilan du moteur
 
-    def __init__(self, siril, plans, pipeline, etapes_actives, nettoyer):
+    def __init__(self, siril, travaux, nettoyer):
         super().__init__()
         self.siril = siril
-        self.plans = plans
-        self.pipeline = pipeline
-        self.etapes_actives = etapes_actives
+        self.travaux = travaux
         self.nettoyer = nettoyer
         self._stop = False
 
@@ -785,51 +1422,36 @@ class ProcessingWorker(QThread):
         except Exception:
             pass
 
+    def _commande(self, *mots):
+        try:
+            self.siril.cmd(*mots)
+        except SirilConnectionError:
+            raise
+        except Exception as e:
+            if ressemble_a_une_coupure(e):
+                raise SirilConnectionError(str(e)) from e
+            raise
+
+    def _taille(self):
+        """(largeur, hauteur) de l'image chargée ; sirilpy donne (canaux, hauteur, largeur)."""
+        forme = self.siril.get_image_shape()
+        return forme[-1], forme[-2]
+
     def run(self):
-        programmes = [(plan, programme(plan, self.pipeline, self.etapes_actives))
-                      for plan in self.plans]
-        total = sum(len(e.commandes) for _, prog in programmes for e in prog)
-        fait = 0
-        reussis, echecs = [], []
-        self.sig_progress.emit(0, total)
-        for plan, prog in programmes:
-            tag = f"[{plan.nom}] " if len(programmes) > 1 else ""
-            try:
-                self.sig_phase.emit(tag + "Préparation des fichiers")
-                materialiser(plan)
-                for etape in prog:
-                    for commande in etape.commandes:
-                        if self._stop:
-                            self.sig_done.emit(False, "Traitement arrêté par l'utilisateur.", reussis)
-                            return
-                        self.sig_phase.emit(tag + etape.phase)
-                        self._emit_log("> " + " ".join(commande))
-                        try:
-                            self.siril.cmd(*commande)
-                        except SirilConnectionError:
-                            raise
-                        except Exception as e:
-                            if etape.fatale:
-                                raise
-                            self._emit_log(f"⚠ « {etape.phase} » sautée : {e}")
-                            fait += len(etape.commandes) - etape.commandes.index(commande)
-                            self.sig_progress.emit(fait, total)
-                            break
-                        fait += 1
-                        self.sig_progress.emit(fait, total)
-                apres_succes(plan, self.nettoyer, self._emit_log)
-                reussis.append(plan.nom)
-            except SirilConnectionError as e:
-                self.sig_done.emit(False, f"Connexion perdue : {e}", reussis)
-                return
-            except Exception as e:
-                self._emit_log(f"ERREUR sur {plan.nom} : {e}")
-                echecs.append(f"{plan.nom} : {e}")
-                try:
-                    self.siril.cmd("cd", chemin_siril(plan.nuit))
-                except Exception:
-                    pass
-        self.sig_done.emit(not echecs, "\n".join(echecs), reussis)
+        try:
+            bilan = executer(
+                self.travaux, self._commande,
+                journal=self._emit_log,
+                phase=self.sig_phase.emit,
+                progres=self.sig_progress.emit,
+                arret=lambda: self._stop,
+                nettoyer=self.nettoyer,
+                connexion_perdue=(SirilConnectionError,),
+                taille=self._taille)
+        except Exception as e:           # ne jamais laisser la fenêtre bloquée
+            bilan = Bilan(connexion_perdue="")
+            bilan.resultats = [Resultat(t, erreur=f"erreur inattendue : {e}") for t in self.travaux]
+        self.sig_done.emit(bilan)
 
 
 _NUIT_DATEE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -846,6 +1468,9 @@ def derniere_nuit(racine: Path):
         return None
     return nuits[0] if nuits else None
 
+
+LARGEUR_NOM = 190       # largeur de la colonne des noms de réglages
+AIDE_VIDE = "💡  Passe la souris sur un réglage pour savoir à quoi il sert."
 
 # Couleurs du thème (reprises dans la feuille de style et dans le code)
 VERT, ORANGE, ROUGE, GRIS, ACCENT = "#3ba55d", "#d9822b", "#d83c3c", "#8a92a8", "#5b6cff"
@@ -924,12 +1549,18 @@ class CarteCible(QFrame):
             badges.addWidget(self._badge(f"Couleurs : {plan.capteur_spcc}", GRIS))
         if g.ecartees:
             badges.addWidget(self._badge(f"{len(g.ecartees)} écartées (refroidissement)", GRIS))
+        self.badge_empile = self._badge("Déjà empilée → finition seule", ACCENT)
+        self.badge_empile.setVisible(False)
+        badges.addWidget(self.badge_empile)
         badges.addStretch(1)
         lay.addLayout(badges)
 
         sortie = QLabel(f"→ {plan.nom}.fit · {plan.nom}_processed.tif")
         sortie.setObjectName("carteSortie")
         lay.addWidget(sortie)
+
+    def montrer_etat(self, deja_empilee):
+        self.badge_empile.setVisible(bool(deja_empilee))
 
     @staticmethod
     def _badge(texte, couleur):
@@ -949,17 +1580,19 @@ class OscStudioWindow(QWidget):
 
         self.siril = None
         self.connected = False
-        self.checkboxes = []          # étapes du pipeline courant
+        self.menus = {}               # ("empilement" | "finition", clé du réglage) -> QComboBox
+        self._choix = {}              # clé du pipeline -> {"empilement": {...}, "finition": {...}}
         self.cartes = []              # une CarteCible par série de la nuit
         self._worker = None
+        self._pipeline_affiche = PIPELINES[0].key
         self._inventaire = None
         self._dernier_resultat = None  # (nuit, nom) de la dernière image réussie
 
         self._build_ui()
         self.setStyleSheet(self._stylesheet())
         self._connect_to_siril()
-        self._rebuild_steps()
         self._apply_settings(self._load_settings())
+        self._rebuild_steps()
         self._analyser_dossier()
 
     # =====================================================================
@@ -1073,26 +1706,74 @@ class OscStudioWindow(QWidget):
         lay.addWidget(self.temp_check)
         layout.addWidget(carte)
 
-        # ---------------- ③ Le traitement -----------------------------------
-        carte, lay, _ = self._carte(3, "Le traitement")
+        # ---------------- ③ L'empilement ------------------------------------
+        carte, lay, entete = self._carte(3, "L'empilement")
+        self.empile_etat = QLabel("")
+        self.empile_etat.setObjectName("pilule")
+        entete.addWidget(self.empile_etat)
+        sous = QLabel("Long (plusieurs minutes), mais à faire une seule fois : il additionne tes photos.")
+        sous.setObjectName("sectionHint")
+        sous.setWordWrap(True)
+        lay.addWidget(sous)
+        ligne = QHBoxLayout()
+        ligne.setSpacing(10)
+        nom = QLabel("Type de cible")
+        nom.setObjectName("reglageNom")
+        nom.setFixedWidth(LARGEUR_NOM)
+        ligne.addWidget(nom)
         self.pipeline_combo = QComboBox()
         for p in PIPELINES:
             self.pipeline_combo.addItem(p.label)
         self.pipeline_combo.currentIndexChanged.connect(self._rebuild_steps)
-        lay.addWidget(self.pipeline_combo)
+        ligne.addWidget(self.pipeline_combo, 1)
+        lay.addLayout(ligne)
         self.pipe_desc = QLabel("")
-        self.pipe_desc.setObjectName("sectionHint")
+        self.pipe_desc.setObjectName("aide")
         self.pipe_desc.setWordWrap(True)
         lay.addWidget(self.pipe_desc)
-        self.steps_layout = QVBoxLayout()
-        self.steps_layout.setSpacing(2)
-        lay.addLayout(self.steps_layout)
-        self.clean_check = QCheckBox("Supprimer les fichiers intermédiaires à la fin (plusieurs Go)")
+        # Un menu par réglage du pipeline choisi (fabriqués dans _rebuild_steps)
+        self.empile_layout = QVBoxLayout()
+        self.empile_layout.setSpacing(6)
+        lay.addLayout(self.empile_layout)
+        self.aide_empile = QLabel(AIDE_VIDE)
+        self.aide_empile.setObjectName("aide")
+        self.aide_empile.setWordWrap(True)
+        self.aide_empile.setMinimumHeight(38)
+        lay.addWidget(self.aide_empile)
+        self.redo_check = QCheckBox("Tout réempiler, même si l'empilement est déjà fait")
+        self.redo_check.setChecked(False)
+        self.redo_check.toggled.connect(self._maj_bouton)
+        lay.addWidget(self.redo_check)
+        self.clean_check = QCheckBox("Supprimer les fichiers intermédiaires à la fin (des dizaines de Go)")
         self.clean_check.setChecked(True)
         lay.addWidget(self.clean_check)
         layout.addWidget(carte)
 
+        # ---------------- ④ La finition -------------------------------------
+        carte, lay, _ = self._carte(4, "La finition")
+        sous = QLabel("Rapide (quelques secondes) : change un choix, relance, compare — "
+                      "autant de fois que tu veux, sans réempiler.")
+        sous.setObjectName("sectionHint")
+        sous.setWordWrap(True)
+        lay.addWidget(sous)
+        self.finition_layout = QVBoxLayout()
+        self.finition_layout.setSpacing(6)
+        lay.addLayout(self.finition_layout)
+        self.aide_finition = QLabel(AIDE_VIDE)
+        self.aide_finition.setObjectName("aide")
+        self.aide_finition.setWordWrap(True)
+        self.aide_finition.setMinimumHeight(54)
+        lay.addWidget(self.aide_finition)
+        layout.addWidget(carte)
+
         # ---------------- Lancer --------------------------------------------
+        # Dans un pied de fenêtre FIXE, hors de la zone qui défile : le bouton
+        # et l'avancement restent visibles quels que soient les réglages affichés.
+        pied = QWidget()
+        pied.setObjectName("pied")
+        pied_lay = QVBoxLayout(pied)
+        pied_lay.setContentsMargins(20, 12, 20, 14)
+        pied_lay.setSpacing(8)
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
         self.run_btn = QPushButton("🚀   Lancer le traitement")
@@ -1104,17 +1785,18 @@ class OscStudioWindow(QWidget):
         self.stop_btn.clicked.connect(self.on_stop)
         self.stop_btn.setEnabled(False)
         btn_row.addWidget(self.stop_btn)
-        layout.addLayout(btn_row)
+        pied_lay.addLayout(btn_row)
 
         self.phase_lbl = QLabel("")
         self.phase_lbl.setObjectName("phase")
         self.phase_lbl.setWordWrap(True)
-        layout.addWidget(self.phase_lbl)
+        self.phase_lbl.setVisible(False)
+        pied_lay.addWidget(self.phase_lbl)
         self.progress = QProgressBar()
         self.progress.setValue(0)
         self.progress.setTextVisible(False)
         self.progress.setFixedHeight(10)
-        layout.addWidget(self.progress)
+        pied_lay.addWidget(self.progress)
 
         # ---------------- Résultat (caché tant qu'il n'y en a pas) ----------
         self.resultat = QFrame()
@@ -1125,10 +1807,19 @@ class OscStudioWindow(QWidget):
         self.resultat_titre = QLabel("✨  Résultat")
         self.resultat_titre.setObjectName("carteTitreSection")
         rlay.addWidget(self.resultat_titre)
+        self.resultat_alerte = QLabel("")
+        self.resultat_alerte.setObjectName("alerte")
+        self.resultat_alerte.setWordWrap(True)
+        self.resultat_alerte.setVisible(False)
+        rlay.addWidget(self.resultat_alerte)
         self.preview_lbl = QLabel()
         self.preview_lbl.setObjectName("preview")
         self.preview_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         rlay.addWidget(self.preview_lbl)
+        self.resultat_resume = QLabel("")
+        self.resultat_resume.setObjectName("sectionHint")
+        self.resultat_resume.setWordWrap(True)
+        rlay.addWidget(self.resultat_resume)
         rbtn = QHBoxLayout()
         self.ouvrir_image_btn = QPushButton("Ouvrir l'image")
         self.ouvrir_image_btn.clicked.connect(self._ouvrir_image)
@@ -1157,7 +1848,9 @@ class OscStudioWindow(QWidget):
 
         layout.addStretch(1)
         scroll.setWidget(content)
+        self.scroll = scroll
         root.addWidget(scroll, 1)
+        root.addWidget(pied)
 
     def _basculer_journal(self, visible):
         self.log_view.setVisible(visible)
@@ -1172,11 +1865,19 @@ class OscStudioWindow(QWidget):
         QWidget {{ color: #dfe3ee; font-size: 10.5pt; }}
 
         QWidget#header {{ background-color: #14161f; border-bottom: 1px solid #242838; }}
+        QWidget#pied {{ background-color: #14161f; border-top: 1px solid #242838; }}
         QLabel#title {{ font-size: 19pt; font-weight: 800; color: #f4f6fc; }}
         QLabel#subtitle {{ color: {GRIS}; font-size: 9.5pt; }}
         QLabel#conn {{ font-weight: 600; color: {GRIS}; }}
         QLabel#sectionHint {{ color: {GRIS}; }}
         QLabel#phase {{ color: #cfd5e6; font-weight: 600; }}
+        QLabel#reglageNom {{ color: #cfd5e6; }}
+        QLabel#aide {{ color: #9aa3ba; font-size: 9.5pt; padding: 2px 0 2px 2px; }}
+        QLabel#pilule {{ border-radius: 10px; padding: 2px 10px; font-size: 9pt; font-weight: 600; }}
+        QLabel#alerte {{
+            color: #ffd9a8; background-color: #3a2a14; border: 1px solid {ORANGE};
+            border-radius: 8px; padding: 8px 10px;
+        }}
 
         QFrame#carte {{
             background-color: #171a24;
@@ -1275,19 +1976,75 @@ class OscStudioWindow(QWidget):
     def _current_pipeline(self):
         return PIPELINES[self.pipeline_combo.currentIndex()]
 
+    def _choix_du_pipeline(self, pipeline=None):
+        """Les choix mémorisés pour un pipeline (complétés par les choix par défaut)."""
+        pipeline = pipeline or self._current_pipeline()
+        memo = self._choix.get(pipeline.key) or {}
+        return {"empilement": pipeline.completer(memo.get("empilement"), pipeline.empilement),
+                "finition": pipeline.completer(memo.get("finition"), pipeline.finition)}
+
+    def _lire_menus(self):
+        """Recopie dans self._choix ce que montrent les menus du pipeline affiché."""
+        if not self.menus:
+            return
+        choix = {"empilement": {}, "finition": {}}
+        for (groupe, cle), menu in self.menus.items():
+            choix[groupe][cle] = menu.currentData()
+        self._choix[self._pipeline_affiche] = choix
+
     def _rebuild_steps(self):
-        self.pipe_desc.setText(self._current_pipeline().description)
-        while self.steps_layout.count():
-            item = self.steps_layout.takeAt(0)
-            if item.widget() is not None:
-                item.widget().deleteLater()
-        self.checkboxes = []
-        for step in self._current_pipeline().post_steps:
-            cb = QCheckBox(step.label)
-            cb.setChecked(step.enabled)
-            cb._step_key = step.key
-            self.checkboxes.append(cb)
-            self.steps_layout.addWidget(cb)
+        """Fabrique un menu déroulant par réglage du pipeline choisi."""
+        self._lire_menus()                       # garder les choix du pipeline qu'on quitte
+        pipeline = self._current_pipeline()
+        self.pipe_desc.setText(pipeline.description)
+
+        def vider(layout):
+            while layout.count():
+                item = layout.takeAt(0)
+                if item.widget() is not None:
+                    item.widget().deleteLater()
+                elif item.layout() is not None:
+                    vider(item.layout())
+        vider(self.empile_layout)
+        vider(self.finition_layout)
+        self.aide_empile.setText(AIDE_VIDE)
+        self.aide_finition.setText(AIDE_VIDE)
+
+        self.menus = {}
+        self._pipeline_affiche = pipeline.key
+        choix = self._choix_du_pipeline(pipeline)
+        for groupe, layout, aide, reglages in (
+                ("empilement", self.empile_layout, self.aide_empile, pipeline.empilement),
+                ("finition", self.finition_layout, self.aide_finition, pipeline.finition)):
+            for r in reglages:
+                ligne = QHBoxLayout()
+                ligne.setSpacing(10)
+                nom = QLabel(r.libelle)
+                nom.setObjectName("reglageNom")
+                nom.setFixedWidth(LARGEUR_NOM)
+                menu = QComboBox()
+                for c in r.choix:
+                    menu.addItem(c.libelle, c.cle)
+                menu.setCurrentIndex(max(0, menu.findData(choix[groupe][r.cle])))
+                menu.currentIndexChanged.connect(self._maj_bouton)
+                # L'aide du réglage s'affiche sous la liste quand on le survole
+                # ou qu'on y entre au clavier (voir eventFilter).
+                for w in (nom, menu):
+                    w._aide = (aide, f"💡  {r.libelle} — {r.aide}")
+                    w.installEventFilter(self)
+                ligne.addWidget(nom)
+                ligne.addWidget(menu, 1)
+                layout.addLayout(ligne)
+                self.menus[(groupe, r.cle)] = menu
+        self._maj_bouton()
+
+    def eventFilter(self, objet, evenement):
+        """Affiche l'aide d'un réglage quand la souris (ou le clavier) arrive dessus."""
+        if evenement.type() in (QEvent.Type.Enter, QEvent.Type.FocusIn):
+            cible = getattr(objet, "_aide", None)
+            if cible is not None:
+                cible[0].setText(cible[1])
+        return super().eventFilter(objet, evenement)
 
     def _load_settings(self):
         try:
@@ -1297,13 +2054,23 @@ class OscStudioWindow(QWidget):
 
     def _apply_settings(self, data):
         try:
+            choix = data.get("choix")
+            if isinstance(choix, dict):
+                self._choix = {k: v for k, v in choix.items() if isinstance(v, dict)}
             idx = int(data.get("pipeline_index", 0))
+            # Réglages d'avant la 0.4.0 : des cases cochées ou non. Une case
+            # décochée devient le choix « ne rien faire » du réglage équivalent.
+            anciens = data.get("steps")
+            if isinstance(anciens, dict) and not self._choix and 0 <= idx < len(PIPELINES):
+                traduction = {"gradient": ("gradient", "aucun"), "color": ("couleurs", "aucune"),
+                              "green": ("vert", "non"), "stretch": ("etirement", "aucun")}
+                finition = {traduction[k][0]: traduction[k][1]
+                            for k, coche in anciens.items() if k in traduction and not coche}
+                self._choix[PIPELINES[idx].key] = {"finition": finition}
             if 0 <= idx < self.pipeline_combo.count():
+                self.pipeline_combo.blockSignals(True)
                 self.pipeline_combo.setCurrentIndex(idx)
-            steps = data.get("steps", {})
-            for cb in self.checkboxes:
-                if cb._step_key in steps:
-                    cb.setChecked(bool(steps[cb._step_key]))
+                self.pipeline_combo.blockSignals(False)
             self.temp_check.blockSignals(True)
             self.temp_check.setChecked(bool(data.get("ecarter_temperature", True)))
             self.temp_check.blockSignals(False)
@@ -1313,10 +2080,11 @@ class OscStudioWindow(QWidget):
             pass
 
     def _gather_settings(self):
+        self._lire_menus()
         return {
             "directory": self.dir_edit.text(),
             "pipeline_index": self.pipeline_combo.currentIndex(),
-            "steps": {cb._step_key: cb.isChecked() for cb in self.checkboxes},
+            "choix": self._choix,
             "ecarter_temperature": self.temp_check.isChecked(),
             "nettoyer": self.clean_check.isChecked(),
         }
@@ -1416,14 +2184,44 @@ class OscStudioWindow(QWidget):
             f"{len(groupes)} série(s) trouvée(s) — une série = même cible, même pose, même gain.")
         self._maj_bouton()
 
-    def _plans_coches(self):
-        return [c.plan for c in self.cartes if c.case.isChecked()]
+    def _travail(self, plan):
+        """La série, avec les choix affichés. Finition seule si son empilement
+        est déjà fait avec ces mêmes choix (et qu'on ne demande pas de le refaire)."""
+        self._lire_menus()
+        choix = self._choix_du_pipeline()
+        t = Travail(plan, self._current_pipeline(), choix["empilement"], choix["finition"])
+        t.finition_seule = empilement_fait(t) and not self.redo_check.isChecked()
+        return t
+
+    def _travaux_coches(self):
+        return [self._travail(c.plan) for c in self.cartes if c.case.isChecked()]
 
     def _maj_bouton(self, *_):
-        nb = len(self._plans_coches())
+        if not hasattr(self, "run_btn") or not self.menus:
+            return                                   # fenêtre en cours de construction
+        for c in self.cartes:
+            c.montrer_etat(self._travail(c.plan).finition_seule)
+        travaux = self._travaux_coches()
+        nb = len(travaux)
         self.run_btn.setEnabled(nb > 0 and self.connected and self._worker is None)
+        deja = sum(1 for t in travaux if t.finition_seule)
+        if not nb:
+            self.empile_etat.setText("")
+        elif deja == nb:
+            self.empile_etat.setText("✓  Déjà fait — rien à refaire")
+            self.empile_etat.setStyleSheet(f"color:{VERT}; border:1px solid {VERT};")
+        else:
+            self.empile_etat.setText("À faire" if not deja else f"À faire pour {nb - deja} série(s) sur {nb}")
+            self.empile_etat.setStyleSheet(f"color:{ORANGE}; border:1px solid {ORANGE};")
+        self.empile_etat.setVisible(bool(nb))
         if self._worker is None:
-            self.run_btn.setText("🚀   Lancer le traitement" + (f"  ({nb} séries)" if nb > 1 else ""))
+            if nb and deja == nb:
+                texte = "✨   Refaire la finition  (quelques secondes)"
+            elif nb:
+                texte = "🚀   Empiler puis finir  (plusieurs minutes)"
+            else:
+                texte = "🚀   Lancer le traitement"
+            self.run_btn.setText(texte + (f"  — {nb} séries" if nb > 1 else ""))
 
     # =====================================================================
     #  Siril
@@ -1446,7 +2244,7 @@ class OscStudioWindow(QWidget):
 
     def _set_controls_enabled(self, enabled):
         for w in (self.pipeline_combo, self.dir_edit, self.browse_btn, self.nuit_btn,
-                  self.temp_check, self.clean_check, *self.checkboxes,
+                  self.temp_check, self.clean_check, self.redo_check, *self.menus.values(),
                   *(c.case for c in self.cartes)):
             w.setEnabled(enabled)
 
@@ -1456,11 +2254,9 @@ class OscStudioWindow(QWidget):
     def on_run(self):
         if not self.connected or self._worker is not None:
             return
-        plans = self._plans_coches()
-        if not plans:
+        travaux = self._travaux_coches()
+        if not travaux:
             return
-        pipeline = self._current_pipeline()
-        etapes_actives = {cb._step_key: cb.isChecked() for cb in self.checkboxes}
 
         self._set_controls_enabled(False)
         self.run_btn.setEnabled(False)
@@ -1470,16 +2266,22 @@ class OscStudioWindow(QWidget):
         self.progress.setValue(0)
         self.resultat.setVisible(False)
         self._save_settings()
-        for p in plans:
+        for t in travaux:
+            p = t.plan
             self._append_log(f"{p.nom} : {len(p.groupe.photos)} photos — " + " · ".join(p.notes))
+            if t.finition_seule:
+                self._append_log(f"{p.nom} : empilement déjà fait → finition seule")
+            else:
+                self._append_log(f"{p.nom} : empilement — " + " · ".join(
+                    f"{r.libelle} : {r.libelle_de(t.empilement[r.cle])}" for r in t.pipeline.empilement))
+            self._append_log(f"{p.nom} : finition — " + " · ".join(
+                f"{r.libelle} : {r.libelle_de(t.finition[r.cle])}" for r in t.pipeline.finition))
 
-        self._worker = ProcessingWorker(self.siril, plans, pipeline, etapes_actives,
-                                        self.clean_check.isChecked())
+        self._worker = ProcessingWorker(self.siril, travaux, self.clean_check.isChecked())
         self._worker.sig_log.connect(self._append_log)
         self._worker.sig_progress.connect(self._on_progress)
-        self._worker.sig_phase.connect(self.phase_lbl.setText)
-        self._worker.sig_done.connect(
-            lambda ok, msg, reussis: self._on_done(ok, msg, reussis, plans))
+        self._worker.sig_phase.connect(self._dire)
+        self._worker.sig_done.connect(self._on_done)
         self._worker.start()
 
     def on_stop(self):
@@ -1487,7 +2289,12 @@ class OscStudioWindow(QWidget):
             self._worker.request_stop()
             self.stop_btn.setEnabled(False)
             self.stop_btn.setText("Arrêt…")
-            self.phase_lbl.setText("Arrêt demandé — fin de la commande en cours…")
+            self._dire("Arrêt demandé — fin de la commande en cours…")
+
+    def _dire(self, texte):
+        """Le message sous le bouton (caché quand il n'y a rien à dire)."""
+        self.phase_lbl.setText(texte)
+        self.phase_lbl.setVisible(bool(texte))
 
     def _append_log(self, msg):
         self.log_view.append(msg)
@@ -1496,42 +2303,57 @@ class OscStudioWindow(QWidget):
         self.progress.setMaximum(max(total, 1))
         self.progress.setValue(done)
 
-    def _on_done(self, success, message, reussis, plans):
+    def _on_done(self, bilan):
         if self._worker is not None:
             self._worker.wait()
         self._worker = None
         self._set_controls_enabled(True)
         self.stop_btn.setText("Arrêter")
         self.stop_btn.setEnabled(False)
-        nuit = plans[0].nuit
+        self.redo_check.setChecked(False)      # un réempilement forcé ne vaut qu'une fois
+        nuit = bilan.resultats[0].travail.plan.nuit if bilan.resultats else None
         self._analyser_dossier()      # la bibliothèque a peut-être grossi
 
-        if reussis:
-            self._montrer_resultat(nuit, reussis)
-        if success:
-            self.phase_lbl.setText(f"✅  Terminé : {', '.join(reussis)}")
-        elif "arrêté" in message.lower():
-            self.phase_lbl.setText("Arrêté.")
-        elif message.startswith("Connexion perdue"):
+        reussis = bilan.reussis
+        avertis = [f"{r.nom} — {a}" if len(bilan.resultats) > 1 else a
+                   for r in reussis for a in r.avertissements]
+        if reussis and nuit is not None:
+            self._montrer_resultat(nuit, reussis, avertis)
+        if bilan.connexion_perdue or (not bilan.resultats):
             self.connected = False
             self.conn_lbl.setText("●  Siril non connecté")
             self.conn_lbl.setStyleSheet(f"color:{ROUGE};")
-            self.phase_lbl.setText("Connexion à Siril perdue.")
-            QMessageBox.critical(self, "Connexion perdue", message)
-        else:
-            self.phase_lbl.setText("⚠  Terminé avec des erreurs — voir le journal détaillé.")
+            self._dire("Connexion à Siril perdue.")
+            QMessageBox.critical(self, "Connexion perdue",
+                                 bilan.connexion_perdue or "Siril ne répond plus.")
+        elif bilan.arrete:
+            self._dire("Arrêté.")
+        elif bilan.echecs:
+            self._dire("⚠  Terminé avec des erreurs — voir le journal détaillé.")
             self.journal_btn.setChecked(True)
-            QMessageBox.critical(self, "Erreur de traitement",
-                                 ("Réussies : " + ", ".join(reussis) + "\n\n" if reussis else "")
-                                 + "En échec :\n" + message)
+            QMessageBox.critical(
+                self, "Erreur de traitement",
+                ("Réussies : " + ", ".join(r.nom for r in reussis) + "\n\n" if reussis else "")
+                + "En échec :\n" + "\n".join(f"{r.nom} : {r.erreur}" for r in bilan.echecs))
+        elif avertis:
+            self._dire("⚠  Terminé, avec " + ("un filtre sauté" if len(avertis) == 1
+                                   else f"{len(avertis)} filtres sautés") + " — voir sous « Résultat ».")
+        else:
+            self._dire("✅  Terminé : " + ", ".join(
+                f"{r.nom} ({r.duree / 60:.0f} min)" if r.duree >= 90 else f"{r.nom} ({r.duree:.0f} s)"
+                for r in reussis))
 
     # =====================================================================
     #  Résultat
     # =====================================================================
-    def _montrer_resultat(self, nuit: Path, reussis):
-        nom = reussis[-1]
+    def _montrer_resultat(self, nuit: Path, reussis, avertis=()):
+        dernier = reussis[-1]
+        nom = dernier.nom
         self._dernier_resultat = (nuit, nom)
         self.resultat_titre.setText(f"✨  {nom}" + (f"  (+{len(reussis) - 1} autre(s))" if len(reussis) > 1 else ""))
+        # Ce qui n'a PAS pu être appliqué, bien en vue au-dessus de l'image
+        self.resultat_alerte.setText("⚠  " + "\n⚠  ".join(avertis))
+        self.resultat_alerte.setVisible(bool(avertis))
         apercu = nuit / f"{nom}_preview.jpg"
         pix = QPixmap(str(apercu)) if apercu.is_file() else QPixmap()
         if not pix.isNull():
@@ -1541,7 +2363,17 @@ class OscStudioWindow(QWidget):
                 Qt.TransformationMode.SmoothTransformation))
         else:
             self.preview_lbl.setText("(pas d'aperçu)")
+        # La recette de cette image : pratique pour comparer deux essais
+        t = dernier.travail
+        recette = " · ".join(r.libelle_de(t.finition[r.cle]) if r.cle in ("gradient", "zoom")
+                             else f"{r.libelle.lower()} : {r.libelle_de(t.finition[r.cle]).lower()}"
+                             for r in t.pipeline.finition)
+        duree = f"{dernier.duree / 60:.0f} min" if dernier.duree >= 90 else f"{dernier.duree:.0f} s"
+        self.resultat_resume.setText(
+            ("Finition seule" if t.finition_seule else "Empilement + finition") + f" en {duree}  —  {recette}")
         self.resultat.setVisible(True)
+        # Amener le résultat sous les yeux (il est en bas de la zone qui défile)
+        QTimer.singleShot(80, lambda: self.scroll.ensureWidgetVisible(self.resultat, 0, 40))
 
     def _ouvrir_image(self):
         if self._dernier_resultat:
@@ -1574,7 +2406,7 @@ class OscStudioWindow(QWidget):
           code {{ background:#232838; color:#e6e9f2; padding:1px 5px; border-radius:4px; }}
           li {{ margin-bottom:5px; }}
         </style>
-        <h2>OSC Studio</h2>
+        <h2>OSC Studio {VERSION}</h2>
         <p>Choisis le <b>dossier de la nuit</b> écrit par N.I.N.A. (ex.
         <code>Astro/2026-09-23</code>). L'app lit chaque photo, retrouve les cibles
         et fait avec ce qu'il y a. <b>Seules les photos sont obligatoires.</b></p>
@@ -1592,10 +2424,29 @@ class OscStudioWindow(QWidget):
         + écran de tablette, 20 à 30 photos, histogramme au milieu. Pas besoin de
         bias avec la SV405CC : un bias synthétique est calculé.</p>
 
+        <h3>Deux temps : empilement, puis finition</h3>
+        <p>L'<b>empilement</b> (plusieurs minutes) additionne tes photos et écrit
+        <code>Cible.fit</code>. La <b>finition</b> (quelques secondes) part de ce
+        fichier et applique les filtres choisis. Change un choix de finition et
+        relance : l'app ne refait <b>que</b> la finition. Essaie, compare, recommence.</p>
+        <ul>
+          <li><b>Tri des photos</b> — écarte les moins nettes (vent, suivi, nuage).</li>
+          <li><b>Bords de l'image</b> — recadre sur la zone vue par toutes les photos.</li>
+          <li><b>Fond de ciel</b> — retire le voile de la pollution lumineuse.
+              « Ciel de ville » pour un voile fort et irrégulier.</li>
+          <li><b>Cadrage final</b> — zoom sur le centre : utile pour une galaxie
+              prise avec un petit objectif.</li>
+          <li><b>Luminosité</b> — plus l'étirement est fort, plus le fond et le
+              bruit montent.</li>
+          <li><b>Bruit</b>, <b>couleurs plus vives</b> — à doser à l'œil.</li>
+        </ul>
+
         <h3>Couleurs</h3>
         <p>Le capteur est reconnu d'après la caméra (SV405CC → Sony IMX294) et le
         centre de la photo d'après la cible visée par N.I.N.A. Il faut Internet
-        (catalogue Gaia) ; sinon l'image sort quand même, couleurs non calibrées.</p>
+        (catalogue Gaia) la <b>première</b> fois ; l'image calibrée est ensuite
+        gardée de côté pour les finitions suivantes. Sans Internet, l'image sort
+        quand même et l'app te prévient que les couleurs ne sont pas calibrées.</p>
 
         <h3>Ce qui sort</h3>
         <p><code>Cible.fit</code> (linéaire, à retraiter à la main) et
