@@ -1,6 +1,6 @@
 # Siril OSC Studio
 
-**Version 0.5.0 🚧**
+**Version 0.6.0 🚧**
 
 Traitement guidé pour **caméra couleur (OSC)** dans [Siril](https://siril.org) 1.4.x,
 pensé pour s'enchaîner avec le plugin N.I.N.A. [Mode Débutant](https://github.com/TSpwn/ModeDebutant) :
@@ -57,12 +57,36 @@ suivantes n'ont plus besoin d'Internet.
 | Cadrage final | image entière · resserré · zoom ×2 · zoom ×3 | entière |
 | Dominante verte | laisser · retirer | retirer |
 | Luminosité (étirement) | aucun · doux · normal · fort | normal |
+| Noir du ciel | laisser gris · sombre · bien noir | sombre |
 | Bruit | aucun · léger · fort | léger |
 | Couleurs plus vives | non · un peu · beaucoup | un peu |
 
 Si un filtre échoue (pas d'Internet pour les couleurs…), l'image sort quand même
 et l'app **dit lequel a été sauté**. Le script Siril exact du dernier traitement
 est rangé dans `_OSC_Studio/<Cible>/dernier_traitement.ssf`.
+
+### 🎨 L'atelier : la finition aux curseurs, en direct
+
+Le script fait le gros œuvre (empilement, fond de ciel, couleurs) ; pour le reste,
+le bouton **Atelier** (sur la carte de la cible, ou sous le résultat) ouvre
+l'image en grand avec des curseurs : **luminosité, noir du ciel, contraste,
+couleurs, cadrage, anti-bruit**, dominante verte. L'image change tout de suite.
+
+- **Avant / après** en maintenant un bouton ; **double-clic** sur un curseur pour
+  le remettre d'origine ; trois points de départ (naturel, contrasté, doux).
+- L'aperçu est calculé sur une image réduite, avec les **mêmes formules** que les
+  commandes Siril (`rmgreen`, `mtf`, `satu`) ; à l'enregistrement, Siril refait le
+  travail sur l'image entière avec les mêmes nombres (3 à 5 s). L'anti-bruit
+  n'est appliqué qu'à ce moment-là.
+- **Enregistrer** → `M81_atelier.png` / `.jpg` / `.tif` dans le dossier de la nuit :
+
+| Format | Pour quoi faire |
+|---|---|
+| **PNG 16 bits** *(conseillé)* | La meilleure qualité : aucune perte. Gros fichier. |
+| **JPG qualité 100** | Léger, pour envoyer ou publier. Très légère perte, invisible à l'œil. |
+| **TIFF 16 bits** | Sans perte aussi ; pour retoucher ensuite dans Photoshop, GIMP, Lightroom. |
+
+Les curseurs sont gardés pour chaque cible (`_OSC_Studio/<Cible>/atelier.json`).
 
 ### Seules les photos sont obligatoires
 
@@ -131,7 +155,8 @@ l'ancienne organisation `lights/darks/flats/biases` complète.
 Siril 1.4.4, sur les vraies données d'une nuit N.I.N.A. (SV405CC + 135 mm, M81,
 119 photos + 15 darks), sans interface (`siril-cli` + `pyscript`) : traitement
 complet, finitions seules, zoom, chaîne nébuleuse (sur les mêmes photos, faute de
-nuit en dual-band). Le moteur a ses tests, sans Siril ni Qt :
+nuit en dual-band). L'atelier : aperçu comparé au vrai Siril (vert et `mtf` identiques, `satu` à 0,01 % près),
+enregistrement PNG / JPG / TIFF dans Siril, fenêtre essayée à l'écran. Le moteur a ses tests, sans Siril ni Qt :
 
 ```
 python tests/test_moteur.py
@@ -157,6 +182,13 @@ selection by wFWHM, two-pass registration, crop to the common area) and
 **finishing** (fast, repeatable: background, colour calibration, final crop,
 green removal, stretch, denoise, saturation). If the stack already matches the
 frames and stacking choices, only the finishing is redone.
+
+**Workshop (0.6.0)**: once a series is processed, the **Workshop** button opens the
+image with live sliders (brightness, sky black level, contrast, colours, framing,
+noise reduction). The preview uses the same formulas as Siril's `rmgreen`, `mtf`
+and `satu`; **Save** has Siril redo it on the full image and writes
+`<Target>_atelier.png` (16-bit, lossless, recommended), `.jpg` (quality 100) or
+`.tif` (16-bit).
 
 ### License
 

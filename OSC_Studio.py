@@ -116,6 +116,18 @@ def tr(texte):
 
 # Traductions anglaises : le texte français sert de clé (voir tr()).
 ANGLAIS = {
+    "Noir du ciel":
+        "Sky black level",
+    "Après l'étirement, le fond du ciel est gris. Ce réglage tire ce gris vers le noir : l'image a plus de contraste, mais trop noir efface les parties les plus faibles de la cible (bras d'une galaxie, voiles d'une nébuleuse).":
+        "After the stretch the sky background is grey. This setting pulls that grey towards black: the image gets more contrast, but too black wipes out the faintest parts of the target (galaxy arms, nebula veils).",
+    "Laisser gris (rien n'est perdu)":
+        "Leave grey (nothing is lost)",
+    "Sombre":
+        "Dark",
+    "Bien noir (plus de contraste)":
+        "Deep black (more contrast)",
+    "Noir du ciel : non appliqué, le fond est resté gris.":
+        "Sky black level: not applied, the background stayed grey.",
     " ({} écartées : pas encore à température)":
         " ({} set aside: not yet at temperature)",
     "Cible sans nom":
@@ -480,9 +492,110 @@ ANGLAIS = {
         "Close",
     "L'empilement":
         "Stacking",
+    # --- L'atelier (0.6.0)
+    "Ouverture de l'image…":
+        "Opening the image…",
+    "image illisible (format FITS inattendu)":
+        "unreadable image (unexpected FITS format)",
+    "Ouverture de l'image":
+        "Opening the image",
+    "🎨  Atelier":
+        "🎨  Workshop",
+    "Régler la finition avec des curseurs, en voyant l'image changer":
+        "Tune the finishing with sliders while watching the image change",
+    "Double-clic : revenir à la valeur d'origine":
+        "Double-click: back to the original value",
+    "Bouge les curseurs : l'image change tout de suite. Rien n'est écrit tant que tu n'enregistres pas.":
+        "Move the sliders: the image changes right away. Nothing is written until you save.",
+    "👁  Maintenir : avant / après":
+        "👁  Hold: before / after",
+    "Tant que tu appuies, tu vois l'image avec les réglages d'origine":
+        "While you hold it, you see the image with the original settings",
+    "Départ":
+        "Start",
+    "Trois points de départ tout faits : les curseurs s'y placent d'eux-mêmes":
+        "Three ready-made starting points: the sliders move there by themselves",
+    "Retirer la dominante verte":
+        "Remove the green cast",
+    "↺  Tout remettre d'origine":
+        "↺  Reset everything",
+    "💾   Enregistrer":
+        "💾   Save",
+    "⭐ PNG 16 bits — la meilleure qualité : aucune perte, toutes les nuances. Gros fichier (environ 60 Mo). Conseillé pour garder ton image.":
+        "⭐ 16-bit PNG — the best quality: lossless, every shade kept. Large file (about 60 MB). Recommended to keep your image.",
+    "JPG qualité maximale — léger (environ 10 Mo), parfait pour envoyer ou publier. Une très légère perte, invisible à l'œil.":
+        "JPG at maximum quality — light (about 10 MB), perfect to send or publish. A very slight loss, invisible to the eye.",
+    "TIFF 16 bits — sans perte aussi. À choisir si tu veux encore retoucher l'image dans Photoshop, GIMP ou Lightroom.":
+        "16-bit TIFF — lossless too. Pick it if you still want to edit the image in Photoshop, GIMP or Lightroom.",
+    "AVANT — réglages d'origine":
+        "BEFORE — original settings",
+    "Enregistrement…":
+        "Saving…",
+    "Siril refait le travail sur l'image entière…":
+        "Siril is redoing the work on the full image…",
+    "🎨  Affiner dans l'atelier":
+        "🎨  Fine-tune in the workshop",
+    "⚠  Cette image n'a pas encore eu son fond de ciel retiré ni ses couleurs calibrées : lance d'abord le traitement une fois, puis reviens ici.":
+        "⚠  This image has not had its sky background removed nor its colours calibrated yet: run the processing once first, then come back here.",
+    "Naturel":
+        "Natural",
+    "Contrasté":
+        "Punchy",
+    "Doux":
+        "Soft",
+    "Luminosité":
+        "Brightness",
+    "Fait sortir les parties faibles (l'« étirement »).":
+        "Brings out the faint parts (the “stretch”).",
+    "Assombrit le fond. Trop fort, il avale les extensions faibles.":
+        "Darkens the background. Too strong, it swallows the faint extensions.",
+    "Contraste":
+        "Contrast",
+    "À droite : plus de relief. À gauche : plus doux.":
+        "Right: more punch. Left: softer.",
+    "Rend les couleurs plus vives, sans colorer le fond.":
+        "Makes colours more vivid, without tinting the background.",
+    "Cadrage":
+        "Framing",
+    "Resserre autour du centre de l'image.":
+        "Tightens around the centre of the image.",
+    "Anti-bruit":
+        "Noise reduction",
+    "Lisse le grain. Appliqué par Siril à l'enregistrement (pas visible ici).":
+        "Smooths the grain. Applied by Siril when saving (not visible here).",
+    "Siril est occupé ou déconnecté : réessaie dans un instant.":
+        "Siril is busy or disconnected: try again in a moment.",
+    "le fichier n'a pas été écrit":
+        "the file was not written",
+    "Un instant : l'enregistrement se termine…":
+        "One moment: the save is finishing…",
+    "Atelier":
+        "Workshop",
+    "Cette série n'est pas encore empilée : lance d'abord le traitement.":
+        "This series is not stacked yet: run the processing first.",
+    "Atelier — {}":
+        "Workshop — {}",
+    "🎨  Atelier — {}":
+        "🎨  Workshop — {}",
+    "Impossible d'ouvrir l'image : {}":
+        "Cannot open the image: {}",
+    "{} — {} × {} pixels. Rien n'est écrit tant que tu n'enregistres pas.":
+        "{} — {} × {} pixels. Nothing is written until you save.",
+    "image entière":
+        "full image",
+    "aucun":
+        "none",
+    "✅  Image enregistrée — {}":
+        "✅  Image saved — {}",
+    "❌  L'enregistrement a échoué : {}":
+        "❌  Saving failed: {}",
+    "✅  Enregistré : {} ({} Mo)":
+        "✅  Saved: {} ({} MB)",
+    "zoom ×{}":
+        "zoom ×{}",
 }
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 # Dossier de travail créé DANS la nuit, et bibliothèque de darks À CÔTÉ des nuits
 DOSSIER_TRAVAIL = "_OSC_Studio"
@@ -1067,6 +1180,16 @@ ETIREMENT = Reglage(
      Choix("fort", tr("Fort (cibles très faibles)"))],
     "normal")
 
+NOIR = Reglage(
+    "noir", tr("Noir du ciel"),
+    tr("Après l'étirement, le fond du ciel est gris. Ce réglage tire ce gris vers le "
+       "noir : l'image a plus de contraste, mais trop noir efface les parties les plus "
+       "faibles de la cible (bras d'une galaxie, voiles d'une nébuleuse)."),
+    [Choix("gris", tr("Laisser gris (rien n'est perdu)")),
+     Choix("sombre", tr("Sombre")),
+     Choix("noir", tr("Bien noir (plus de contraste)"))],
+    "sombre")
+
 SATURATION = Reglage(
     "saturation", tr("Couleurs plus vives"),
     tr("Renforce les couleurs de la cible sans toucher au fond de ciel."),
@@ -1096,6 +1219,10 @@ FONDS = {
 }
 # autostretch -linked <coupure des ombres en sigmas> <niveau du fond, 0 à 1>
 ETIREMENTS = {"doux": ("-2.8", "0.10"), "normal": ("-2.8", "0.16"), "fort": ("-2.8", "0.25")}
+# Noir du ciel : part du niveau du fond (celui visé par l'étirement) qui est
+# ramenée à zéro par « mtf bas 0.5 1 » (0.5 = simple coupe, sans courbe en plus).
+# À 1 le fond médian serait pile noir : la moitié du bruit de fond serait écrêtée.
+NOIRS = {"sombre": 0.55, "noir": 0.85}
 # denoise -mod=<part de l'image débruitée dans le résultat, 0 à 1>
 # ⚠ Toujours APRÈS l'étirement. Essayé le 4 déc 2026 sur M81 : sur l'image
 # linéaire, `denoise` ne lissait presque rien et semait des carrés noirs autour
@@ -1132,7 +1259,7 @@ PIPELINES = [
         "couleurs sont calibrées sur les étoiles."),
         [TRI, CADRAGE],
         # « Ciel de ville » par défaut : voir FONDS (essais du 4 déc 2026 sur M81).
-        [_gradient("ville"), COULEURS, ZOOM, VERT, ETIREMENT, BRUIT, SATURATION],
+        [_gradient("ville"), COULEURS, ZOOM, VERT, ETIREMENT, NOIR, BRUIT, SATURATION],
     ),
     Pipeline(
         "nebula",
@@ -1145,7 +1272,7 @@ PIPELINES = [
         [TRI],
         # Plan incliné par défaut : il ne risque pas de « manger » une grande
         # nébulosité diffuse, contrairement au modèle RBF.
-        [_gradient("simple"), ZOOM, VERT, ETIREMENT, BRUIT, SATURATION],
+        [_gradient("simple"), ZOOM, VERT, ETIREMENT, NOIR, BRUIT, SATURATION],
     ),
 ]
 
@@ -1162,6 +1289,7 @@ class Travail:
     empilement: dict              # cle du réglage -> cle du choix
     finition: dict
     finition_seule: bool = False  # l'empilement existe déjà : on ne refait que la finition
+    atelier: dict = None          # réglages de l'atelier : remplace alors toute la finition
 
     def __post_init__(self):
         self.empilement = self.pipeline.completer(self.empilement, self.pipeline.empilement)
@@ -1312,6 +1440,8 @@ def programme_empilement(travail: Travail) -> list:
 
 def programme_finition(travail: Travail) -> list:
     """Les filtres choisis, appliqués à `<nuit>/<nom>.fit` (jamais modifié)."""
+    if travail.atelier:
+        return programme_atelier(travail)
     plan, pipeline, choix = travail.plan, travail.pipeline, travail.finition
     couleur = pipeline.key == "color"
     gradient = choix.get("gradient")
@@ -1397,6 +1527,14 @@ def programme_finition(travail: Travail) -> list:
         E.append(Etape(tr("Étirement"), [["autostretch", "-linked", *ETIREMENTS[etirement]]],
                        fatale=False, cle="etirement",
                        si_echec=tr("Étirement : il a échoué, l'image est restée linéaire (très sombre).")))
+
+    # Noir du ciel : juste après l'étirement, qui a posé le fond à un niveau connu
+    noir = choix.get("noir")
+    if noir in NOIRS and etiree:
+        bas = float(ETIREMENTS[etirement][1]) * NOIRS[noir]
+        E.append(Etape(tr("Noir du ciel"), [["mtf", f"{bas:.3f}", "0.5", "1"]],
+                       fatale=False, exige="etirement",
+                       si_echec=tr("Noir du ciel : non appliqué, le fond est resté gris.")))
 
     # Débruitage et saturation : seulement sur une image étirée (voir DEBRUITAGES ;
     # et sur du linéaire, la saturation n'a presque aucun effet visible).
@@ -1777,6 +1915,300 @@ def executer(travaux: list, commande, journal=None, phase=None, progres=None,
 
 
 # =============================================================================
+#  ATELIER : la finition aux curseurs, en direct
+# =============================================================================
+#
+#  Le principe : le script a déjà fait le « gros œuvre » (empilement, fond de
+#  ciel, couleurs) et l'a mis de côté dans `base_….fit`. L'atelier relit cette
+#  image, en fabrique une version réduite, et refait LUI-MÊME les calculs de
+#  finition dessus (avec numpy) à chaque mouvement de curseur : c'est assez
+#  léger pour être instantané.
+#
+#  Quand on enregistre, les MÊMES nombres sont donnés à Siril, qui refait le
+#  travail sur l'image entière. Pour que l'aperçu ne mente pas, chaque calcul
+#  ci-dessous recopie la formule de la commande Siril correspondante.
+
+@dataclass
+class Curseurs:
+    """La position des curseurs de l'atelier (voir BORNES pour leurs limites)."""
+    cadre: int = 100        # % du cadre gardé, autour du centre (50 = zoom ×2)
+    vert: bool = True       # retirer la dominante verte
+    lumiere: int = 16       # luminosité donnée au fond de ciel par l'étirement (en %)
+    noir: int = 55          # part de ce fond qu'on rend noire (en %)
+    contraste: int = 0      # -50 … +50 : assombrit ou éclaircit les tons moyens
+    saturation: int = 25    # couleurs plus vives (en %)
+    bruit: int = 50         # force du débruitage (en %, 0 = aucun) — à l'enregistrement
+
+    def en_dict(self):
+        return dict(self.__dict__)
+
+    @classmethod
+    def depuis(cls, d):
+        """Curseurs relus d'un fichier : ce qui est absent ou hors limites
+        reprend sa valeur d'origine."""
+        c = cls()
+        for cle, valeur in (d or {}).items():
+            if cle == "vert":
+                c.vert = bool(valeur)
+            elif cle in BORNES:
+                try:
+                    bas, haut = BORNES[cle]
+                    setattr(c, cle, min(haut, max(bas, int(valeur))))
+                except (TypeError, ValueError):
+                    pass
+        return c
+
+
+BORNES = {
+    "cadre": (25, 100),
+    "lumiere": (4, 40),
+    "noir": (0, 100),
+    "contraste": (-50, 50),
+    "saturation": (0, 150),
+    "bruit": (0, 100),
+}
+
+# Trois points de départ tout faits (le cadrage et le vert ne bougent pas)
+AMBIANCES = {
+    "naturel": dict(lumiere=16, noir=55, contraste=0, saturation=25),
+    "contraste": dict(lumiere=20, noir=80, contraste=18, saturation=45),
+    "doux": dict(lumiere=12, noir=35, contraste=-8, saturation=15),
+}
+
+# Formats d'enregistrement : (commande Siril, arguments en plus, extension)
+FORMATS = {
+    "png": ("savepng", [], ".png"),
+    "jpg": ("savejpg", ["100"], ".jpg"),
+    "tif": ("savetif", [], ".tif"),
+}
+NOM_ATELIER = "atelier.json"            # les curseurs de la dernière fois
+SUFFIXE_ATELIER = "_atelier"            # <nom>_atelier.png, à côté de l'image empilée
+ECRETAGE_OMBRES = -2.8                  # comme `autostretch` (en écarts-types)
+
+
+def lire_image_fits(chemin):
+    """Lit une image FITS couleur en entier.
+
+    Renvoie un tableau numpy (3, hauteur, largeur) — un plan par couleur —
+    de valeurs entre 0 et 1, première ligne en haut."""
+    import numpy as np
+    chemin = Path(chemin)
+    entete = lire_entete(chemin)
+    bitpix, naxis = entete.get("BITPIX"), entete.get("NAXIS")
+    types = {-32: ">f4", -64: ">f8", 16: ">i2", 32: ">i4", 8: "u1"}
+    if bitpix not in types or naxis not in (2, 3):
+        raise ValueError(tr("image illisible (format FITS inattendu)"))
+    largeur, hauteur = int(entete["NAXIS1"]), int(entete["NAXIS2"])
+    plans = int(entete.get("NAXIS3", 1)) if naxis == 3 else 1
+    # Les données commencent après l'en-tête, arrondi à des blocs de 2880 octets
+    with open(chemin, "rb") as f:
+        debut = 0
+        while True:
+            bloc = f.read(2880)
+            if len(bloc) < 2880:
+                raise ValueError(tr("image illisible (format FITS inattendu)"))
+            debut += 2880
+            if any(bloc[k * 80:k * 80 + 8] == b"END     " for k in range(36)):
+                break
+    brut = np.memmap(chemin, dtype=types[bitpix], mode="r", offset=debut,
+                     shape=(plans, hauteur, largeur))
+    image = np.empty((3, hauteur, largeur), dtype=np.float32)
+    zero, echelle = float(entete.get("BZERO", 0) or 0), float(entete.get("BSCALE", 1) or 1)
+    plein = {16: 65535.0, 32: 4294967295.0, 8: 255.0}.get(bitpix, 1.0)
+    # Siril range les lignes de bas en haut (sauf mention contraire)
+    sens = 1 if str(entete.get("ROWORDER", "BOTTOM-UP")).upper() == "TOP-DOWN" else -1
+    for p in range(3):
+        plan = brut[min(p, plans - 1)]              # noir et blanc : trois fois le même plan
+        if bitpix > 0:
+            image[p] = (plan[::sens].astype(np.float32) * echelle + zero) / plein
+        else:
+            image[p] = plan[::sens]
+    del brut
+    return image
+
+
+def _rectangle_central(largeur, hauteur, part):
+    """(x, y, largeur, hauteur) du rectangle central — le même calcul que `crop`."""
+    if part >= 1:
+        return 0, 0, largeur, hauteur
+    w, h = max(16, int(largeur * part)), max(16, int(hauteur * part))
+    return (largeur - w) // 2, (hauteur - h) // 2, w, h
+
+
+def reduire(image, part=1.0, cote_max=1500):
+    """La version qu'on affiche : le rectangle central voulu, réduit pour tenir
+    dans `cote_max` (chaque point = la moyenne d'un carré de pixels).
+    Renvoie un tableau (hauteur, largeur, 3)."""
+    import numpy as np
+    x, y, w, h = _rectangle_central(image.shape[2], image.shape[1], part)
+    k = max(1, -(-max(w, h) // cote_max))            # division arrondie vers le haut
+    h2, w2 = h // k, w // k
+    zone = image[:, y:y + h2 * k, x:x + w2 * k]
+    if k > 1:
+        zone = zone.reshape(3, h2, k, w2, k).mean(axis=(2, 4))
+    return np.ascontiguousarray(np.moveaxis(zone, 0, -1), dtype=np.float32)
+
+
+def echantillon(image, part=1.0, points=400_000):
+    """Un pixel sur N du même rectangle, SANS moyenne : il garde le vrai bruit
+    de l'image, donc les statistiques que Siril mesurera sur l'image entière."""
+    import numpy as np
+    x, y, w, h = _rectangle_central(image.shape[2], image.shape[1], part)
+    pas = max(1, int((w * h / points) ** 0.5))
+    return np.ascontiguousarray(np.moveaxis(image[:, y:y + h:pas, x:x + w:pas], 0, -1))
+
+
+def _sans_vert(image):
+    """`rmgreen -nopreserve 0` : le vert ne dépasse plus la moyenne du rouge et du bleu."""
+    import numpy as np
+    sortie = image.copy()
+    sortie[..., 1] = np.minimum(image[..., 1], (image[..., 0] + image[..., 2]) * 0.5)
+    return sortie
+
+
+def _mtf(x, milieu):
+    """La « fonction de transfert des tons moyens » de Siril : une courbe qui
+    garde 0 et 1 en place et amène la valeur `milieu` à 0,5."""
+    return ((milieu - 1.0) * x) / ((2.0 * milieu - 1.0) * x - milieu)
+
+
+def _mtf_siril(image, bas, milieu):
+    """La commande `mtf bas milieu 1` : on coupe sous `bas`, puis la courbe."""
+    import numpy as np
+    x = np.clip((image - bas) / (1.0 - bas), 0.0, 1.0)
+    return _mtf(x, milieu)
+
+
+def mesurer_fond(mesure):
+    """(coupure, fond) comme les mesure `autostretch -linked` : la médiane de
+    l'image est son fond de ciel, l'écart « MAD » son bruit. On coupe un peu
+    sous le fond (`coupure`) ; `fond` est ce qui reste du fond après coupure."""
+    import numpy as np
+    plat = mesure.reshape(-1, 3)
+    mediane = np.median(plat, axis=0)
+    mad = np.median(np.abs(plat - mediane), axis=0) * 1.4826
+    coupure = max(0.0, float(np.mean(mediane + ECRETAGE_OMBRES * mad)))
+    return coupure, max(1e-6, float(np.mean(mediane)) - coupure)
+
+
+def nombres_atelier(fond_mesure, c: Curseurs) -> dict:
+    """Traduit les curseurs en nombres pour Siril, d'après le fond mesuré."""
+    coupure, fond = fond_mesure
+    cible = c.lumiere / 100
+    return {
+        "bas1": coupure,
+        # la courbe qui amène le fond de ciel à la luminosité demandée
+        "milieu1": float(_mtf(fond / (1.0 - coupure), cible)),
+        # Noir du ciel : on coupe une part du fond que l'étirement vient de poser
+        "bas2": cible * c.noir / 100,
+        "milieu2": 0.5 + c.contraste * 0.006,
+        "saturation": c.saturation / 100,
+    }
+
+
+def _plus_vif(image, quantite, seuil):
+    """La commande `satu` : la saturation (au sens « TSL ») est multipliée par
+    1 + quantite, sauf dans le fond de ciel (plus sombre que `seuil`) pour ne
+    pas colorer le bruit. La teinte et la clarté ne changent pas."""
+    import numpy as np
+    r, v, b = image[..., 0], image[..., 1], image[..., 2]
+    haut, bas = np.maximum(np.maximum(r, v), b), np.minimum(np.minimum(r, v), b)
+    somme, ecart = haut + bas, haut - bas
+    # Saturation TSL = ecart / diviseur ; elle ne peut pas dépasser 1, donc le
+    # gain est plafonné à diviseur / ecart.
+    diviseur = np.where(somme <= 1.0, somme, 2.0 - somme)
+    plafond = diviseur / np.maximum(ecart, 1e-9)
+    gain = np.minimum(np.float32(1.0 + quantite), plafond)
+    clarte = somme * np.float32(0.5)
+    gain = np.where(clarte > seuil, gain, np.float32(1.0))[..., None]
+    clarte = clarte[..., None]
+    return clarte + (image - clarte) * gain
+
+
+def rendu_atelier(lineaire, n: dict):
+    """L'image finie (valeurs 0 à 1) à partir de l'image préparée et des nombres."""
+    import numpy as np
+    x = _mtf_siril(lineaire, n["bas1"], n["milieu1"])
+    x = _mtf_siril(x, n["bas2"], n["milieu2"])
+    if n["saturation"] > 0:
+        vert = x[..., 1]
+        seuil = float(np.median(vert) + vert.std())       # comme Siril : médiane + écart-type du vert
+        x = _plus_vif(x, n["saturation"], seuil)
+    return np.clip(x, 0.0, 1.0)
+
+
+def image_de_depart(travail):
+    """L'image que l'atelier ouvre : (fichier, calibree).
+
+    De préférence celle mise de côté avec les choix affichés ; sinon la plus
+    récente des images mises de côté ; sinon l'empilement brut (fond de ciel
+    et couleurs non corrigés : `calibree` vaut alors False)."""
+    plan = travail.plan
+    for ext in (".fit", ".fits", ".fts"):
+        f = plan.travail / (nom_base(travail) + ext)
+        if f.is_file():
+            return f, True
+    autres = [f for f in plan.travail.glob("base_*") if f.suffix.lower() in FITS_EXTS] \
+        if plan.travail.is_dir() else []
+    if autres:
+        return max(autres, key=lambda f: f.stat().st_mtime), True
+    return fichier_lineaire(plan), False
+
+
+def sortie_atelier(plan, fmt) -> Path:
+    return plan.nuit / f"{plan.nom}{SUFFIXE_ATELIER}{FORMATS[fmt][2]}"
+
+
+def programme_atelier(travail) -> list:
+    """Les commandes Siril qui refont, sur l'image entière, ce que l'aperçu montre."""
+    plan, a = travail.plan, travail.atelier
+    c, n = a["curseurs"], a["nombres"]
+    E = [Etape(tr("Ouverture de l'image"), [
+        ["cd", chemin_siril(plan.travail)],
+        ["load", chemin_siril(a["base"])]])]
+    if c.cadre < 100:
+        E.append(Etape(tr("Cadrage final"), [],
+                       calcul=lambda largeur, hauteur, part=c.cadre / 100:
+                       [_recadrage_central(largeur, hauteur, part)]))
+    if c.vert:
+        # Enregistrer puis recharger : voir programme_finition (Siril 1.4.4)
+        tampon = chemin_siril(plan.travail / NOM_TAMPON)
+        E.append(Etape(tr("Dominante verte"),
+                       [["rmgreen", "-nopreserve", "0"], ["save", tampon], ["load", tampon]]))
+    E.append(Etape(tr("Étirement"), [["mtf", f"{n['bas1']:.6f}", f"{n['milieu1']:.6f}", "1"]]))
+    if n["bas2"] > 0 or abs(n["milieu2"] - 0.5) > 1e-6:
+        E.append(Etape(tr("Noir du ciel"), [["mtf", f"{n['bas2']:.4f}", f"{n['milieu2']:.4f}", "1"]]))
+    if c.bruit > 0:
+        E.append(Etape(tr("Débruitage"), [["denoise", "-nocosmetic", f"-mod={c.bruit / 100:.2f}"]],
+                       fatale=False, si_echec=tr("Débruitage : filtre non appliqué.")))
+    if n["saturation"] > 0:
+        E.append(Etape(tr("Couleurs plus vives"), [["satu", f"{n['saturation']:.2f}", "1"]],
+                       fatale=False, si_echec=tr("Couleurs plus vives : filtre non appliqué.")))
+    commande, plus, _ext = FORMATS[a["format"]]
+    sortie = sortie_atelier(plan, a["format"])
+    E.append(Etape(tr("Enregistrement de l'image finie"), [
+        [commande, chemin_siril(sortie.with_suffix("")), *plus],
+        ["cd", chemin_siril(plan.nuit)],
+        ["close"]]))
+    return E
+
+
+def lire_curseurs(plan) -> Curseurs:
+    """Les curseurs de la dernière fois pour cette cible (ceux d'origine sinon)."""
+    try:
+        return Curseurs.depuis(json.loads((plan.travail / NOM_ATELIER).read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return Curseurs()
+
+
+def garder_curseurs(plan, c: Curseurs):
+    try:
+        (plan.travail / NOM_ATELIER).write_text(json.dumps(c.en_dict()), encoding="utf-8")
+    except OSError:
+        pass
+
+
+# =============================================================================
 #  INTERFACE (Siril + Qt) — rien au-dessus de cette ligne n'en dépend
 # =============================================================================
 
@@ -1794,10 +2226,16 @@ from PyQt6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QCheckBox, QGroupBox, QComboBox, QTextEdit, QFileDialog,
     QMessageBox, QDialog, QTextBrowser, QProgressBar, QScrollArea, QFrame,
-    QListWidget, QListWidgetItem,
+    QListWidget, QListWidgetItem, QSlider, QGraphicsOpacityEffect,
 )
-from PyQt6.QtCore import QUrl, QThread, pyqtSignal, Qt, QEvent, QTimer
-from PyQt6.QtGui import QDesktopServices, QPixmap
+from PyQt6.QtCore import (
+    QUrl, QThread, pyqtSignal, Qt, QEvent, QTimer, QPropertyAnimation,
+    QEasingCurve, pyqtProperty, QRectF, QPointF, QPoint,
+)
+from PyQt6.QtGui import (
+    QDesktopServices, QPixmap, QImage, QPainter, QColor, QPen, QBrush,
+    QPainterPath, QLinearGradient,
+)
 
 
 class ProcessingWorker(QThread):
@@ -1918,7 +2356,7 @@ class Tuile(QFrame):
 class CarteCible(QFrame):
     """Une série de la nuit : case à cocher, résumé, badges de calibration."""
 
-    def __init__(self, plan, cochee, quand_change):
+    def __init__(self, plan, cochee, quand_change, atelier=None):
         super().__init__()
         self.setObjectName("carteCible")
         self.plan = plan
@@ -1945,6 +2383,14 @@ class CarteCible(QFrame):
         info = QLabel(" · ".join(details))
         info.setObjectName("carteInfo")
         haut.addWidget(info)
+        # L'atelier : les curseurs en direct, dès que la série est empilée
+        self.atelier_btn = QPushButton(tr("🎨  Atelier"))
+        self.atelier_btn.setObjectName("ghost")
+        self.atelier_btn.setToolTip(tr("Régler la finition avec des curseurs, en voyant l'image changer"))
+        self.atelier_btn.setVisible(False)
+        if atelier is not None:
+            self.atelier_btn.clicked.connect(lambda: atelier(plan))
+        haut.addWidget(self.atelier_btn)
         lay.addLayout(haut)
 
         badges = QHBoxLayout()
@@ -1973,6 +2419,7 @@ class CarteCible(QFrame):
 
     def montrer_etat(self, deja_empilee):
         self.badge_empile.setVisible(bool(deja_empilee))
+        self.atelier_btn.setVisible(fichier_lineaire(self.plan) is not None)
 
     @staticmethod
     def _badge(texte, couleur):
@@ -1980,6 +2427,714 @@ class CarteCible(QFrame):
         b.setStyleSheet(f"color:{couleur}; border:1px solid {couleur}; border-radius:9px;"
                         "padding:1px 8px; font-size:9pt;")
         return b
+
+
+# =============================================================================
+#  L'ATELIER : la fenêtre des curseurs
+# =============================================================================
+
+class Chargeur(QThread):
+    """Lit l'image de départ sans figer la fenêtre (elle pèse ~140 Mo)."""
+
+    pret = pyqtSignal(object)     # (image entière, aperçu réduit) — ou l'erreur
+
+    def __init__(self, fichier):
+        super().__init__()
+        self.fichier = fichier
+
+    def run(self):
+        try:
+            image = lire_image_fits(self.fichier)
+            self.pret.emit((image, reduire(image)))
+        except Exception as e:
+            self.pret.emit(e)
+
+
+class CielEtoile(QWidget):
+    """Un fond de nuit dont les étoiles scintillent doucement — le même esprit
+    que la fenêtre « Ma soirée » du plugin N.I.N.A.
+
+    Chaque étoile a sa place, sa taille, et son propre rythme : une simple
+    sinusoïde fait monter et descendre son éclat."""
+
+    def __init__(self, nombre=110):
+        super().__init__()
+        import random
+        hasard = random.Random(7)             # toujours le même ciel
+        self._etoiles = [(hasard.random(), hasard.random(), 0.5 + hasard.random() * 1.1,
+                          hasard.random() * 6.28, 0.5 + hasard.random() * 1.6)
+                         for _ in range(nombre)]
+        self._temps = 0.0
+        self._minuteur = QTimer(self)
+        self._minuteur.setInterval(50)        # 20 images par seconde suffisent
+        self._minuteur.timeout.connect(self._tic)
+
+    def showEvent(self, e):
+        self._minuteur.start()
+        super().showEvent(e)
+
+    def hideEvent(self, e):
+        self._minuteur.stop()
+        super().hideEvent(e)
+
+    def _tic(self):
+        self._temps += 0.05
+        self.update()
+
+    def peindre_ciel(self, p):
+        import math
+        r = self.rect()
+        degrade = QLinearGradient(0, 0, 0, r.height())
+        degrade.setColorAt(0.0, QColor("#080a14"))
+        degrade.setColorAt(1.0, QColor("#111527"))
+        p.fillRect(r, QBrush(degrade))
+        p.setPen(Qt.PenStyle.NoPen)
+        for x, y, taille, phase, vitesse in self._etoiles:
+            eclat = 0.25 + 0.75 * (0.5 + 0.5 * math.sin(self._temps * vitesse + phase))
+            p.setBrush(QColor(225, 232, 255, int(210 * eclat)))
+            p.drawEllipse(QPointF(x * r.width(), y * r.height()), taille, taille)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self.peindre_ciel(p)
+        p.end()
+
+
+class VueImage(CielEtoile):
+    """L'image en grand, posée sur le ciel étoilé."""
+
+    def __init__(self):
+        super().__init__()
+        self.setMinimumSize(520, 380)
+        self._image = None          # QImage à afficher
+        self._lisse = True
+        self._cache = None          # (taille, QPixmap déjà mise à l'échelle)
+        self._voile = 0.0           # 0 = image invisible, 1 = pleinement visible
+        self.message = ""           # texte au centre (chargement, erreur)
+        self.etiquette = ""         # petite pastille en haut à gauche (« AVANT »)
+
+    # Qt sait animer une « propriété » : il lui suffit de pouvoir la lire et l'écrire
+    def _lire_voile(self):
+        return self._voile
+
+    def _ecrire_voile(self, v):
+        self._voile = v
+        self.update()
+
+    voile = pyqtProperty(float, _lire_voile, _ecrire_voile)
+
+    def montrer(self, image, lisse=True):
+        premiere = self._image is None
+        self._image, self._lisse, self._cache = image, lisse, None
+        if premiere:                # l'image apparaît en fondu, une seule fois
+            self._fondu = QPropertyAnimation(self, b"voile", self)
+            self._fondu.setDuration(700)
+            self._fondu.setStartValue(0.0)
+            self._fondu.setEndValue(1.0)
+            self._fondu.setEasingCurve(QEasingCurve.Type.OutCubic)
+            self._fondu.start()
+        self.update()
+
+    def resizeEvent(self, e):
+        self._cache = None
+        super().resizeEvent(e)
+
+    def paintEvent(self, _e):
+        import math
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        self.peindre_ciel(p)
+        marge = 22
+        zone = QRectF(self.rect()).adjusted(marge, marge, -marge, -marge)
+        if self._image is not None and zone.width() > 10 and zone.height() > 10:
+            taille = self._image.size().scaled(int(zone.width()), int(zone.height()),
+                                               Qt.AspectRatioMode.KeepAspectRatio)
+            if self._cache is None or self._cache[0] != taille:
+                mode = (Qt.TransformationMode.SmoothTransformation if self._lisse
+                        else Qt.TransformationMode.FastTransformation)
+                self._cache = (taille, QPixmap.fromImage(self._image.scaled(
+                    taille, Qt.AspectRatioMode.IgnoreAspectRatio, mode)))
+            cadre = QRectF(zone.x() + (zone.width() - taille.width()) / 2,
+                           zone.y() + (zone.height() - taille.height()) / 2,
+                           taille.width(), taille.height())
+            p.setOpacity(self._voile)
+            # Un halo discret derrière l'image, puis l'image aux coins arrondis
+            for i, alpha in enumerate((26, 16, 8)):
+                p.setPen(QPen(QColor(91, 108, 255, alpha), 2 + i * 3))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawRoundedRect(cadre.adjusted(-i * 2, -i * 2, i * 2, i * 2), 12, 12)
+            forme = QPainterPath()
+            forme.addRoundedRect(cadre, 10, 10)
+            p.save()
+            p.setClipPath(forme)
+            p.drawPixmap(cadre.topLeft(), self._cache[1])
+            p.restore()
+            if self.etiquette:
+                police = p.font()
+                police.setBold(True)
+                p.setFont(police)
+                largeur = p.fontMetrics().horizontalAdvance(self.etiquette) + 24
+                pastille = QRectF(cadre.x() + 12, cadre.y() + 12, largeur, 28)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(10, 12, 20, 215))
+                p.drawRoundedRect(pastille, 14, 14)
+                p.setPen(QColor("#ffd9a8"))
+                p.drawText(pastille, Qt.AlignmentFlag.AlignCenter, self.etiquette)
+            p.setOpacity(1.0)
+        if self.message:
+            # Trois points qui tournent au-dessus du texte : « je travaille »
+            centre = QPointF(self.width() / 2, self.height() / 2 - 34)
+            p.setPen(Qt.PenStyle.NoPen)
+            for i in range(3):
+                angle = self._temps * 3.2 + i * 2.094
+                p.setBrush(QColor(91, 108, 255, 230 - i * 60))
+                p.drawEllipse(centre + QPointF(18 * math.cos(angle), 18 * math.sin(angle)), 4.5, 4.5)
+            p.setPen(QColor("#cfd5e6"))
+            p.drawText(QRectF(0, self.height() / 2, self.width(), 60),
+                       Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, self.message)
+        p.end()
+
+
+class Histogramme(QWidget):
+    """La répartition des luminosités de l'image, couleur par couleur : à gauche
+    les pixels sombres (le fond de ciel), à droite les brillants (les étoiles)."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedHeight(62)
+        self._courbes = None
+
+    def regler(self, octets):
+        import numpy as np
+        petit = octets[::3, ::3].reshape(-1, 3)
+        courbes = []
+        for k in range(3):
+            compte = np.bincount(petit[:, k] >> 1, minlength=128).astype(np.float32)
+            courbes.append(np.sqrt(compte))          # racine : les petites bosses restent visibles
+        haut = max(1.0, max(float(c[1:-1].max()) for c in courbes))
+        self._courbes = [np.minimum(c / haut, 1.0) for c in courbes]
+        self.update()
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        p.setPen(QPen(QColor("#262a38"), 1))
+        p.setBrush(QColor("#0b0e14"))
+        p.drawRoundedRect(r, 8, 8)
+        if self._courbes is not None:
+            forme = QPainterPath()
+            forme.addRoundedRect(r, 8, 8)
+            p.setClipPath(forme)
+            p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)   # les couleurs s'additionnent
+            p.setPen(Qt.PenStyle.NoPen)
+            bas, pas = r.bottom(), r.width() / 127.0
+            for courbe, couleur in zip(self._courbes, ((235, 70, 70), (70, 215, 100), (80, 120, 255))):
+                trace = QPainterPath()
+                trace.moveTo(r.left(), bas)
+                for i, v in enumerate(courbe):
+                    trace.lineTo(r.left() + i * pas, bas - float(v) * (r.height() - 6))
+                trace.lineTo(r.right(), bas)
+                p.setBrush(QColor(*couleur, 150))
+                p.drawPath(trace)
+        p.end()
+
+
+class Curseur(QWidget):
+    """Un réglage de l'atelier : son nom, sa valeur, la glissière, et une ligne
+    d'explication. Double-clic = retour à la valeur d'origine."""
+
+    change = pyqtSignal()
+
+    def __init__(self, cle, titre, aide, defaut, texte=None, aide_visible=False):
+        super().__init__()
+        self.cle, self.defaut = cle, defaut
+        self._texte = texte or (lambda v: f"{v} %")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(2)
+        haut = QHBoxLayout()
+        nom = QLabel(titre)
+        nom.setObjectName("curseurNom")
+        haut.addWidget(nom, 1)
+        self.valeur_lbl = QLabel("")
+        self.valeur_lbl.setObjectName("curseurValeur")
+        haut.addWidget(self.valeur_lbl)
+        lay.addLayout(haut)
+        self.glissiere = QSlider(Qt.Orientation.Horizontal)
+        self.glissiere.setRange(*BORNES[cle])
+        self.glissiere.setPageStep(5)
+        self.glissiere.setValue(defaut)
+        self.glissiere.valueChanged.connect(self._bouge)
+        self.glissiere.sliderReleased.connect(self.change.emit)
+        lay.addWidget(self.glissiere)
+        if aide_visible:
+            note = QLabel(aide)
+            note.setObjectName("curseurAide")
+            note.setWordWrap(True)
+            lay.addWidget(note)
+        # L'explication vient en bulle, pour que tous les curseurs tiennent à l'écran
+        self.setToolTip(aide + chr(10) + tr("Double-clic : revenir à la valeur d'origine"))
+        self._anim = None
+        self._bouge(defaut)
+
+    def _bouge(self, v):
+        self.valeur_lbl.setText(self._texte(v))
+        self.change.emit()
+
+    def valeur(self):
+        return self.glissiere.value()
+
+    def en_mouvement(self):
+        return self.glissiere.isSliderDown() or (
+            self._anim is not None and self._anim.state() == QPropertyAnimation.State.Running)
+
+    def aller(self, v, anime=True):
+        """Amène la glissière à `v` — en la faisant glisser, pour qu'on la voie bouger."""
+        if not anime or v == self.valeur():
+            self.glissiere.setValue(v)
+            return
+        self._anim = QPropertyAnimation(self.glissiere, b"value", self)
+        self._anim.setDuration(380)
+        self._anim.setEndValue(v)
+        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._anim.finished.connect(self.change.emit)
+        self._anim.start()
+
+    def mouseDoubleClickEvent(self, _e):
+        self.aller(self.defaut)
+
+
+class AtelierWindow(QWidget):
+    """L'atelier : l'image en grand, des curseurs, et le résultat en direct.
+
+    Rien ici ne parle à Siril tant qu'on ne clique pas sur « Enregistrer » :
+    l'aperçu est calculé par le moteur (numpy) sur une image réduite."""
+
+    def __init__(self, principal, travail, base, calibree):
+        super().__init__()
+        self.principal, self.travail, self.base = principal, travail, base
+        self.plan = travail.plan
+        self.setObjectName("window")
+        self.setWindowTitle(tr("Atelier — {}").format(self.plan.nom))
+        self.setMinimumSize(1040, 680)
+        self.setStyleSheet(principal._stylesheet())
+
+        self.image = None           # l'image entière (3, hauteur, largeur), linéaire
+        self.apercu = None          # la même, réduite pour l'écran
+        # Ce qui ne dépend que du cadrage et du vert, gardé d'un calcul à l'autre :
+        self._prep_cle = self._fond = self._leger = self._fin = None
+        self._format = "png"
+        self._worker = None
+        self._sortie = None
+        self._avant = False
+
+        # Deux minuteurs : l'un regroupe les mouvements de curseur (un seul
+        # calcul par passage dans la boucle de Qt), l'autre refait l'image en
+        # pleine finesse dès qu'on lâche le curseur.
+        self._bientot = QTimer(self)
+        self._bientot.setSingleShot(True)
+        self._bientot.timeout.connect(self._calculer)
+        self._net = QTimer(self)
+        self._net.setSingleShot(True)
+        self._net.timeout.connect(lambda: self._calculer(net=True))
+
+        self._build_ui(calibree)
+        self._poser(lire_curseurs(self.plan), anime=False)
+
+        self.vue.message = tr("Ouverture de l'image…")
+        self._chargeur = Chargeur(base)
+        self._chargeur.pret.connect(self._image_prete)
+        self._chargeur.start()
+
+        # La fenêtre apparaît en fondu
+        self.setWindowOpacity(0.0)
+        self._apparition = QPropertyAnimation(self, b"windowOpacity", self)
+        self._apparition.setDuration(320)
+        self._apparition.setEndValue(1.0)
+        self._apparition.start()
+
+    # ------------------------------------------------------------------ écran
+    def _build_ui(self, calibree):
+        racine = QVBoxLayout(self)
+        racine.setContentsMargins(0, 0, 0, 0)
+        racine.setSpacing(0)
+
+        entete = QWidget()
+        entete.setObjectName("header")
+        h = QHBoxLayout(entete)
+        h.setContentsMargins(22, 12, 22, 12)
+        titres = QVBoxLayout()
+        titres.setSpacing(0)
+        titre = QLabel(tr("🎨  Atelier — {}").format(self.plan.nom))
+        titre.setObjectName("title")
+        self.sous_titre = QLabel(tr("Bouge les curseurs : l'image change tout de suite. Rien n'est écrit tant que tu n'enregistres pas."))
+        self.sous_titre.setObjectName("subtitle")
+        titres.addWidget(titre)
+        titres.addWidget(self.sous_titre)
+        h.addLayout(titres, 1)
+        self.avant_btn = QPushButton(tr("👁  Maintenir : avant / après"))
+        self.avant_btn.setObjectName("ghost")
+        self.avant_btn.setToolTip(tr("Tant que tu appuies, tu vois l'image avec les réglages d'origine"))
+        self.avant_btn.pressed.connect(lambda: self._montrer_avant(True))
+        self.avant_btn.released.connect(lambda: self._montrer_avant(False))
+        h.addWidget(self.avant_btn)
+        fermer = QPushButton(tr("Fermer"))
+        fermer.setObjectName("ghost")
+        fermer.clicked.connect(self.close)
+        h.addWidget(fermer)
+        racine.addWidget(entete)
+
+        corps = QHBoxLayout()
+        corps.setContentsMargins(0, 0, 0, 0)
+        corps.setSpacing(0)
+        self.vue = VueImage()
+        corps.addWidget(self.vue, 1)
+
+        # ---- Le panneau des curseurs (il défile si la fenêtre est petite)
+        defile = QScrollArea()
+        defile.setObjectName("scroll")
+        defile.setWidgetResizable(True)
+        defile.setFrameShape(QFrame.Shape.NoFrame)
+        defile.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        colonne = QWidget()
+        colonne.setObjectName("content")
+        colonne.setFixedWidth(396)
+        col = QVBoxLayout(colonne)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(0)
+        panneau = QWidget()
+        panneau.setObjectName("content")
+        lay = QVBoxLayout(panneau)
+        lay.setContentsMargins(16, 14, 16, 8)
+        lay.setSpacing(10)
+
+        if not calibree:
+            alerte = QLabel(tr("⚠  Cette image n'a pas encore eu son fond de ciel retiré ni ses couleurs calibrées : "
+                               "lance d'abord le traitement une fois, puis reviens ici."))
+            alerte.setObjectName("alerte")
+            alerte.setWordWrap(True)
+            lay.addWidget(alerte)
+
+        self.histo = Histogramme()
+        lay.addWidget(self.histo)
+
+        # Les ambiances : trois points de départ
+        carte = QFrame()
+        carte.setObjectName("carte")
+        ligne = QHBoxLayout(carte)
+        ligne.setContentsMargins(14, 10, 14, 10)
+        ligne.setSpacing(8)
+        t = QLabel(tr("Départ"))
+        t.setObjectName("curseurNom")
+        t.setToolTip(tr("Trois points de départ tout faits : les curseurs s'y placent d'eux-mêmes"))
+        ligne.addWidget(t)
+        for cle, nom in (("naturel", tr("Naturel")), ("contraste", tr("Contrasté")), ("doux", tr("Doux"))):
+            b = QPushButton(nom)
+            b.setObjectName("puce")
+            b.clicked.connect(lambda _=False, c=cle: self._ambiance(c))
+            ligne.addWidget(b, 1)
+        lay.addWidget(carte)
+
+        # Les curseurs
+        carte = QFrame()
+        carte.setObjectName("carte")
+        cl = QVBoxLayout(carte)
+        cl.setContentsMargins(14, 12, 14, 10)
+        cl.setSpacing(9)
+        d = Curseurs()
+        signe = lambda v: f"{v:+d}" if v else "0"
+        self.curseurs = {
+            "lumiere": Curseur("lumiere", tr("Luminosité"), tr("Fait sortir les parties faibles (l'« étirement »)."), d.lumiere),
+            "noir": Curseur("noir", tr("Noir du ciel"), tr("Assombrit le fond. Trop fort, il avale les extensions faibles."), d.noir),
+            "contraste": Curseur("contraste", tr("Contraste"), tr("À droite : plus de relief. À gauche : plus doux."), d.contraste, signe),
+            "saturation": Curseur("saturation", tr("Couleurs"), tr("Rend les couleurs plus vives, sans colorer le fond."), d.saturation,
+                                  lambda v: f"+{v} %"),
+            "cadre": Curseur("cadre", tr("Cadrage"), tr("Resserre autour du centre de l'image."), d.cadre,
+                             lambda v: tr("image entière") if v >= 100 else tr("zoom ×{}").format(format(100 / v, ".1f"))),
+            "bruit": Curseur("bruit", tr("Anti-bruit"), tr("Lisse le grain. Appliqué par Siril à l'enregistrement (pas visible ici)."), d.bruit,
+                             lambda v: tr("aucun") if v == 0 else f"{v} %", aide_visible=True),
+        }
+        # Le cadrage se lit à l'envers : plus on va à droite, plus on zoome
+        self.curseurs["cadre"].glissiere.setInvertedAppearance(True)
+        for cur in self.curseurs.values():
+            cur.change.connect(self._rafraichir)
+            cl.addWidget(cur)
+        self.vert_check = QCheckBox(tr("Retirer la dominante verte"))
+        self.vert_check.setChecked(True)
+        self.vert_check.toggled.connect(self._rafraichir)
+        cl.addWidget(self.vert_check)
+        raz = QPushButton(tr("↺  Tout remettre d'origine"))
+        raz.setObjectName("lien")
+        raz.clicked.connect(lambda: self._poser(Curseurs()))
+        cl.addWidget(raz, 0, Qt.AlignmentFlag.AlignLeft)
+        lay.addWidget(carte)
+        lay.addStretch(1)
+        defile.setWidget(panneau)
+        col.addWidget(defile, 1)
+
+        # Enregistrer : hors de la zone qui défile, donc toujours sous les yeux
+        carte = QWidget()
+        carte.setObjectName("pied")
+        cl = QVBoxLayout(carte)
+        cl.setContentsMargins(16, 12, 16, 14)
+        cl.setSpacing(8)
+        ligne = QHBoxLayout()
+        ligne.setSpacing(0)
+        self.format_btns = {}
+        for i, (cle, nom) in enumerate((("png", "PNG"), ("jpg", "JPG"), ("tif", "TIFF"))):
+            b = QPushButton(nom)
+            b.setObjectName("segment")
+            b.setCheckable(True)
+            b.setProperty("place", ("gauche", "milieu", "droite")[i])
+            b.clicked.connect(lambda _=False, c=cle: self._choisir_format(c))
+            ligne.addWidget(b, 1)
+            self.format_btns[cle] = b
+        cl.addLayout(ligne)
+        self.format_lbl = QLabel("")
+        self.format_lbl.setObjectName("curseurAide")
+        self.format_lbl.setWordWrap(True)
+        self.format_lbl.setMinimumHeight(58)
+        cl.addWidget(self.format_lbl)
+        self.save_btn = QPushButton(tr("💾   Enregistrer"))
+        self.save_btn.setObjectName("primary")
+        self.save_btn.setEnabled(False)
+        self.save_btn.clicked.connect(self._enregistrer)
+        cl.addWidget(self.save_btn)
+        self.progres = QProgressBar()
+        self.progres.setTextVisible(False)
+        self.progres.setFixedHeight(8)
+        self.progres.setVisible(False)
+        cl.addWidget(self.progres)
+        self.etat_lbl = QLabel("")
+        self.etat_lbl.setObjectName("curseurAide")
+        self.etat_lbl.setWordWrap(True)
+        self.etat_lbl.setVisible(False)
+        cl.addWidget(self.etat_lbl)
+        self.apres = QWidget()
+        al = QHBoxLayout(self.apres)
+        al.setContentsMargins(0, 0, 0, 0)
+        ouvrir = QPushButton(tr("Ouvrir l'image"))
+        ouvrir.clicked.connect(lambda: self._sortie and QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._sortie))))
+        al.addWidget(ouvrir)
+        dossier = QPushButton(tr("Ouvrir le dossier"))
+        dossier.setObjectName("ghost")
+        dossier.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.plan.nuit))))
+        al.addWidget(dossier)
+        al.addStretch(1)
+        self.apres.setVisible(False)
+        cl.addWidget(self.apres)
+        col.addWidget(carte)
+        corps.addWidget(colonne)
+        racine.addLayout(corps, 1)
+
+        # Le petit message qui monte en bas de l'image (« Enregistré ! »)
+        self.toast = QLabel("", self)
+        self.toast.setObjectName("toast")
+        self.toast.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.toast.setVisible(False)
+        self._toast_effet = QGraphicsOpacityEffect(self.toast)
+        self.toast.setGraphicsEffect(self._toast_effet)
+        self._choisir_format("png")
+
+    FORMATS_TEXTE = {
+        "png": lambda: tr("⭐ PNG 16 bits — la meilleure qualité : aucune perte, toutes les nuances. "
+                          "Gros fichier (environ 60 Mo). Conseillé pour garder ton image."),
+        "jpg": lambda: tr("JPG qualité maximale — léger (environ 10 Mo), parfait pour envoyer ou publier. "
+                          "Une très légère perte, invisible à l'œil."),
+        "tif": lambda: tr("TIFF 16 bits — sans perte aussi. À choisir si tu veux encore retoucher "
+                          "l'image dans Photoshop, GIMP ou Lightroom."),
+    }
+
+    def _choisir_format(self, cle):
+        self._format = cle
+        for c, b in self.format_btns.items():
+            b.setChecked(c == cle)
+        self.format_lbl.setText(self.FORMATS_TEXTE[cle]() + "\n→ " + sortie_atelier(self.plan, cle).name)
+
+    # --------------------------------------------------------------- curseurs
+    def _lire(self) -> Curseurs:
+        c = Curseurs(vert=self.vert_check.isChecked())
+        for cle, cur in self.curseurs.items():
+            setattr(c, cle, cur.valeur())
+        return c
+
+    def _poser(self, c: Curseurs, anime=True):
+        for cle, cur in self.curseurs.items():
+            cur.aller(getattr(c, cle), anime)
+        self.vert_check.setChecked(c.vert)
+
+    def _ambiance(self, cle):
+        for nom, valeur in AMBIANCES[cle].items():
+            self.curseurs[nom].aller(valeur)
+
+    # ----------------------------------------------------------------- aperçu
+    def _image_prete(self, resultat):
+        self._chargeur.wait()
+        if isinstance(resultat, Exception):
+            self.vue.message = tr("Impossible d'ouvrir l'image : {}").format(resultat)
+            self.vue.update()
+            return
+        self.image, self.apercu = resultat
+        hauteur, largeur = self.image.shape[1:]
+        self.vue.message = ""
+        self.sous_titre.setText(tr("{} — {} × {} pixels. Rien n'est écrit tant que tu n'enregistres pas.").format(
+            self.base.name, largeur, hauteur))
+        self.save_btn.setEnabled(True)
+        self._calculer(net=True)
+
+    def _rafraichir(self, *_):
+        if self.apercu is not None and not self._bientot.isActive():
+            self._bientot.start(0)
+
+    def _rendre(self, c, net):
+        """L'image (octets rouge-vert-bleu) pour ces curseurs."""
+        import numpy as np
+        cle, part = (c.cadre, c.vert), c.cadre / 100
+        if cle != self._prep_cle:
+            mesure = echantillon(self.image, part)
+            x, y, w, h = _rectangle_central(self.apercu.shape[1], self.apercu.shape[0], part)
+            leger = self.apercu[y:y + h:2, x:x + w:2]      # un point sur deux : 4 fois plus rapide
+            if c.vert:
+                mesure, leger = _sans_vert(mesure), _sans_vert(leger)
+            self._fond, self._leger, self._fin = mesurer_fond(mesure), leger, None
+            self._prep_cle = cle
+        if net and self._fin is None:
+            # Image fine : en zoomant, on repart de l'image entière pour rester net
+            fin = self.apercu if c.cadre >= 100 else reduire(self.image, part)
+            self._fin = _sans_vert(fin) if c.vert else fin
+        image = rendu_atelier(self._fin if net else self._leger, nombres_atelier(self._fond, c))
+        return np.ascontiguousarray((image * 255.0 + 0.5).astype(np.uint8))
+
+    def _calculer(self, net=False):
+        if self.apercu is None or self._avant:
+            return
+        # Pendant qu'un curseur bouge : image allégée, pour rester fluide.
+        bouge = any(cur.en_mouvement() for cur in self.curseurs.values())
+        net = net or not bouge
+        octets = self._rendre(self._lire(), net)
+        self._afficher(octets, net)
+        self.histo.regler(octets)
+        if not net:
+            self._net.start(160)
+
+    def _afficher(self, octets, lisse=True):
+        h, w = octets.shape[:2]
+        # .copy() : l'image Qt garde ses propres octets (le tableau numpy peut disparaître)
+        self.vue.montrer(QImage(octets.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy(), lisse)
+
+    def _montrer_avant(self, avant):
+        if self.apercu is None:
+            return
+        self._avant = avant
+        if avant:
+            origine = Curseurs(cadre=self.curseurs["cadre"].valeur())
+            self.vue.etiquette = tr("AVANT — réglages d'origine")
+            self._afficher(self._rendre(origine, True))
+        else:
+            self.vue.etiquette = ""
+            self._calculer(net=True)
+
+    # ----------------------------------------------------------- enregistrer
+    def _enregistrer(self):
+        if self.apercu is None or self._worker is not None:
+            return
+        if not self.principal.connected or self.principal._worker is not None:
+            self._dire(tr("Siril est occupé ou déconnecté : réessaie dans un instant."), ORANGE)
+            return
+        c = self._lire()
+        garder_curseurs(self.plan, c)
+        self._rendre(c, False)                         # met à jour la mesure du fond de ciel
+        t = Travail(self.plan, self.travail.pipeline, self.travail.empilement, self.travail.finition,
+                    finition_seule=True,
+                    atelier={"base": self.base, "curseurs": c, "format": self._format,
+                             "nombres": nombres_atelier(self._fond, c)})
+        self._sortie = sortie_atelier(self.plan, self._format)
+        self.save_btn.setEnabled(False)
+        self.save_btn.setText(tr("Enregistrement…"))
+        self.apres.setVisible(False)
+        self.progres.setValue(0)
+        self.progres.setVisible(True)
+        self._dire(tr("Siril refait le travail sur l'image entière…"), GRIS)
+        self._worker = ProcessingWorker(self.principal.siril, [t], False)
+        self.principal._worker = self._worker          # le bouton « Lancer » attend son tour
+        self.principal._maj_bouton()
+        self._worker.sig_log.connect(self.principal._append_log)
+        self._worker.sig_phase.connect(lambda texte: self._dire(texte + "…", GRIS))
+        self._worker.sig_progress.connect(lambda fait, total: (self.progres.setMaximum(max(total, 1)),
+                                                              self.progres.setValue(fait)))
+        self._worker.sig_done.connect(self._fini)
+        self._worker.start()
+
+    def _fini(self, bilan):
+        self._worker.wait()
+        self._worker = None
+        self.principal._worker = None
+        self.principal._maj_bouton()
+        self.save_btn.setEnabled(True)
+        self.save_btn.setText(tr("💾   Enregistrer"))
+        self.progres.setVisible(False)
+        reussis = bilan.reussis
+        if reussis and self._sortie.is_file():
+            poids = self._sortie.stat().st_size / 1e6
+            avertis = reussis[0].avertissements
+            self._dire(tr("✅  Enregistré : {} ({} Mo)").format(self._sortie.name, format(poids, ".0f"))
+                       + ("\n⚠  " + "\n⚠  ".join(avertis) if avertis else ""),
+                       ORANGE if avertis else VERT)
+            self.apres.setVisible(True)
+            self._annoncer(tr("✅  Image enregistrée — {}").format(self._sortie.name))
+        else:
+            erreur = (bilan.resultats[0].erreur if bilan.resultats else "") or bilan.connexion_perdue \
+                or tr("le fichier n'a pas été écrit")
+            self._dire(tr("❌  L'enregistrement a échoué : {}").format(erreur), ROUGE)
+            if bilan.connexion_perdue:
+                self.principal.connected = False
+
+    def _dire(self, texte, couleur):
+        self.etat_lbl.setText(texte)
+        self.etat_lbl.setStyleSheet(f"color:{couleur};")
+        self.etat_lbl.setVisible(bool(texte))
+
+    def _annoncer(self, texte):
+        """Le message qui monte en bas de l'image, reste 3 secondes, puis s'efface."""
+        self.toast.setText(texte)
+        self.toast.adjustSize()
+        largeur, hauteur = self.toast.width() + 36, 44
+        x = self.vue.x() + (self.vue.width() - largeur) // 2
+        y = self.vue.geometry().bottom() - hauteur - 26
+        self.toast.setGeometry(x, y + 30, largeur, hauteur)
+        self.toast.setVisible(True)
+        self.toast.raise_()
+        self._monte = QPropertyAnimation(self.toast, b"pos", self)
+        self._monte.setDuration(420)
+        self._monte.setEndValue(QPoint(x, y))
+        self._monte.setEasingCurve(QEasingCurve.Type.OutBack)
+        self._fondu = QPropertyAnimation(self._toast_effet, b"opacity", self)
+        self._fondu.setDuration(300)
+        self._fondu.setStartValue(0.0)
+        self._fondu.setEndValue(1.0)
+        self._monte.start()
+        self._fondu.start()
+        QTimer.singleShot(3200, self._effacer_annonce)
+
+    def _effacer_annonce(self):
+        self._fondu = QPropertyAnimation(self._toast_effet, b"opacity", self)
+        self._fondu.setDuration(500)
+        self._fondu.setEndValue(0.0)
+        self._fondu.finished.connect(lambda: self.toast.setVisible(False))
+        self._fondu.start()
+
+    def closeEvent(self, event):
+        if self._worker is not None:
+            self._dire(tr("Un instant : l'enregistrement se termine…"), ORANGE)
+            event.ignore()
+            return
+        garder_curseurs(self.plan, self._lire())
+        if self._chargeur.isRunning():
+            self._chargeur.wait(8000)
+        self.principal._atelier = None
+        event.accept()
 
 
 class OscStudioWindow(QWidget):
@@ -1999,6 +3154,8 @@ class OscStudioWindow(QWidget):
         self._pipeline_affiche = PIPELINES[0].key
         self._inventaire = None
         self._dernier_resultat = None  # (nuit, nom) de la dernière image réussie
+        self._dernier_plan = None
+        self._atelier = None           # la fenêtre de l'atelier, quand elle est ouverte
 
         self._build_ui()
         self.setStyleSheet(self._stylesheet())
@@ -2249,6 +3406,10 @@ class OscStudioWindow(QWidget):
         self.ouvrir_dossier_btn.clicked.connect(self._ouvrir_dossier)
         rbtn.addWidget(self.ouvrir_dossier_btn)
         rbtn.addStretch(1)
+        self.atelier_btn = QPushButton(tr("🎨  Affiner dans l'atelier"))
+        self.atelier_btn.setToolTip(tr("Régler la finition avec des curseurs, en voyant l'image changer"))
+        self.atelier_btn.clicked.connect(lambda: self._dernier_plan and self._ouvrir_atelier(self._dernier_plan))
+        rbtn.addWidget(self.atelier_btn)
         rlay.addLayout(rbtn)
         self.resultat.setVisible(False)
         layout.addWidget(self.resultat)
@@ -2375,6 +3536,38 @@ class OscStudioWindow(QWidget):
         QProgressBar::chunk {{ background-color: {ACCENT}; border-radius: 5px; }}
 
         QLabel#preview {{ border-radius: 8px; background-color: #0b0e14; padding: 6px; }}
+
+        QLabel#curseurNom {{ font-weight: 700; color: #f0f2f8; }}
+        QLabel#curseurValeur {{ color: #aab4ff; font-weight: 700; }}
+        QLabel#curseurAide {{ color: #8a92a8; font-size: 9pt; }}
+        QSlider::groove:horizontal {{ height: 6px; border-radius: 3px; background: #232838; }}
+        QSlider::sub-page:horizontal {{
+            border-radius: 3px;
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #3b47c9, stop:1 #8f9bff);
+        }}
+        QSlider::handle:horizontal {{
+            width: 16px; height: 16px; margin: -6px 0; border-radius: 9px;
+            background: #f4f6fc; border: 2px solid {ACCENT};
+        }}
+        QSlider::handle:horizontal:hover {{ background: #ffffff; border: 2px solid #aab4ff; }}
+        QSlider::handle:horizontal:pressed {{ background: {ACCENT}; border: 2px solid #ffffff; }}
+        QPushButton#puce {{
+            background-color: #10131b; border: 1px solid #323a4f; border-radius: 15px; padding: 6px 10px;
+        }}
+        QPushButton#puce:hover {{ border-color: {ACCENT}; color: #ffffff; background-color: #1b2040; }}
+        QPushButton#puce:pressed {{ background-color: {ACCENT}; }}
+        QPushButton#segment {{
+            background-color: #10131b; border: 1px solid #323a4f; border-radius: 0; padding: 8px 6px;
+            font-weight: 700;
+        }}
+        QPushButton#segment[place="gauche"] {{ border-top-left-radius: 8px; border-bottom-left-radius: 8px; }}
+        QPushButton#segment[place="droite"] {{ border-top-right-radius: 8px; border-bottom-right-radius: 8px; }}
+        QPushButton#segment:hover {{ background-color: #1b2040; }}
+        QPushButton#segment:checked {{ background-color: {ACCENT}; border-color: {ACCENT}; color: #ffffff; }}
+        QLabel#toast {{
+            background-color: #1c2a1f; color: #d9f5e0; border: 1px solid {VERT};
+            border-radius: 22px; font-weight: 700; padding: 0 6px;
+        }}
         QTextEdit#logView {{
             background-color: #0b0e14; border: 1px solid #232a3b; border-radius: 8px;
             color: #b9c0d4; font-family: Consolas, Menlo, monospace; font-size: 9pt; padding: 6px;
@@ -2612,7 +3805,7 @@ class OscStudioWindow(QWidget):
         for i, g in enumerate(groupes):
             plan = preparer_plan(inv, g, noms)
             # Par défaut : la plus grosse série (les petites sont souvent des essais)
-            carte = CarteCible(plan, i == 0, self._maj_bouton)
+            carte = CarteCible(plan, i == 0, self._maj_bouton, self._ouvrir_atelier)
             self.cartes.append(carte)
             self.cibles_layout.addWidget(carte)
         self.cibles_hint.setText(
@@ -2785,6 +3978,7 @@ class OscStudioWindow(QWidget):
         dernier = reussis[-1]
         nom = dernier.nom
         self._dernier_resultat = (nuit, nom)
+        self._dernier_plan = dernier.travail.plan
         self.resultat_titre.setText(f"✨  {nom}" + (f"  (+{len(reussis) - 1} autre(s))" if len(reussis) > 1 else ""))
         # Ce qui n'a PAS pu être appliqué, bien en vue au-dessus de l'image
         self.resultat_alerte.setText("⚠  " + "\n⚠  ".join(avertis))
@@ -2819,6 +4013,24 @@ class OscStudioWindow(QWidget):
         if self._dernier_resultat:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._dernier_resultat[0])))
 
+    def _ouvrir_atelier(self, plan):
+        """Ouvre l'atelier sur une série déjà empilée (une seule fenêtre à la fois)."""
+        if self._worker is not None:
+            return
+        if self._atelier is not None:
+            self._atelier.close()
+            if self._atelier is not None:          # il a refusé de fermer (enregistrement en cours)
+                self._atelier.raise_()
+                return
+        travail = self._travail(plan)
+        base, calibree = image_de_depart(travail)
+        if base is None:
+            QMessageBox.information(self, tr("Atelier"),
+                                    tr("Cette série n'est pas encore empilée : lance d'abord le traitement."))
+            return
+        self._atelier = AtelierWindow(self, travail, base, calibree)
+        self._atelier.showMaximized()
+
     def closeEvent(self, event):
         if self._worker is not None and self._worker.isRunning():
             reply = QMessageBox.question(
@@ -2830,6 +4042,8 @@ class OscStudioWindow(QWidget):
                 return
             self._worker.request_stop()
             self._worker.wait(5000)
+        if self._atelier is not None:
+            self._atelier.close()
         self._save_settings()
         event.accept()
 
@@ -2875,6 +4089,17 @@ class OscStudioWindow(QWidget):
               bruit montent.</li>
           <li><b>Bruit</b>, <b>couleurs plus vives</b> — à doser à l'œil.</li>
         </ul>
+
+        <h3>🎨 L'atelier : la finition aux curseurs</h3>
+        <p>Une fois la série traitée, le bouton <b>Atelier</b> (sur la carte de la
+        cible ou sous le résultat) ouvre l'image en grand avec des curseurs :
+        luminosité, noir du ciel, contraste, couleurs, cadrage. L'image change
+        <b>tout de suite</b> ; « Maintenir : avant / après » compare avec les
+        réglages d'origine ; un double-clic sur un curseur le remet d'origine.
+        <b>Enregistrer</b> fait refaire le travail par Siril sur l'image entière :
+        <b>PNG 16 bits</b> (la meilleure qualité, sans perte), <b>JPG</b> (léger,
+        pour partager) ou <b>TIFF 16 bits</b> (pour retoucher ailleurs) →
+        <code>Cible_atelier.png</code>.</p>
 
         <h3>Couleurs</h3>
         <p>Le capteur est reconnu d'après la caméra (SV405CC → Sony IMX294) et le
@@ -2938,6 +4163,16 @@ AIDE_ANGLAIS = """
               and noise come up.</li>
           <li><b>Noise</b>, <b>more vivid colours</b> — adjust by eye.</li>
         </ul>
+
+        <h3>🎨 The workshop: finishing with sliders</h3>
+        <p>Once a series is processed, the <b>Workshop</b> button (on the target
+        card or under the result) opens the image full size with sliders:
+        brightness, sky black level, contrast, colours, framing. The image changes
+        <b>right away</b>; “Hold: before / after” compares with the original
+        settings; double-click a slider to reset it. <b>Save</b> has Siril redo
+        the work on the full image: <b>16-bit PNG</b> (best quality, lossless),
+        <b>JPG</b> (light, for sharing) or <b>16-bit TIFF</b> (for editing
+        elsewhere) → <code>Target_atelier.png</code>.</p>
 
         <h3>Colours</h3>
         <p>The sensor is recognised from the camera (SV405CC → Sony IMX294) and the

@@ -453,5 +453,109 @@ class Divers(Base):
         self.assertEqual(M.place_necessaire(t), 0)
 
 
+try:
+    import numpy as np
+except ImportError:                      # l'atelier calcule avec numpy
+    np = None
+
+
+def faux_fits_couleur(chemin, image16):
+    """Écrit une vraie image FITS 16 bits (3, hauteur, largeur), lignes de bas en haut."""
+    _, h, w = image16.shape
+    cartes = ["SIMPLE  =                    T", "BITPIX  =                   16",
+              "NAXIS   =                    3", f"NAXIS1  = {w:20d}", f"NAXIS2  = {h:20d}",
+              "NAXIS3  =                    3", "BZERO   =                32768",
+              "BSCALE  =                    1", "END"]
+    entete = "".join(c.ljust(80) for c in cartes).ljust(2880).encode("ascii")
+    donnees = (image16.astype(np.int32) - 32768).astype(">i2").tobytes()
+    chemin.write_bytes(entete + donnees + b"\0" * (-len(donnees) % 2880))
+
+
+class Atelier(Base):
+    def atelier(self, fmt="png", **curseurs):
+        t = self.travail()
+        c = M.Curseurs(**curseurs)
+        t.finition_seule = True
+        t.atelier = {"base": t.plan.travail / "base_ville_etoiles.fit", "curseurs": c, "format": fmt,
+                     "nombres": M.nombres_atelier((0.1, 0.01), c)}
+        return t
+
+    def commandes(self, t):
+        return [mots for e in M.programme_finition(t) for mots in (e.commandes or e.calcul(4000, 3000))]
+
+    def test_curseurs_relus_bornes(self):
+        c = M.Curseurs.depuis({"lumiere": 999, "noir": "x", "cadre": 10, "vert": 0, "inconnu": 3})
+        self.assertEqual((c.lumiere, c.noir, c.cadre, c.vert), (40, 55, 25, False))
+
+    def test_curseurs_gardes_par_cible(self):
+        t = self.travail()
+        t.plan.travail.mkdir(parents=True)
+        M.garder_curseurs(t.plan, M.Curseurs(noir=80, vert=False))
+        relu = M.lire_curseurs(t.plan)
+        self.assertEqual((relu.noir, relu.vert), (80, False))
+
+    def test_programme_par_defaut(self):
+        noms = [m[0] for m in self.commandes(self.atelier())]
+        self.assertEqual(noms, ["cd", "load", "rmgreen", "save", "load", "mtf", "mtf",
+                                "denoise", "satu", "savepng", "cd", "close"])
+
+    def test_programme_suit_les_curseurs(self):
+        t = self.atelier("jpg", cadre=50, vert=False, noir=0, contraste=0, saturation=0, bruit=0)
+        cmds = self.commandes(t)
+        self.assertEqual([m[0] for m in cmds], ["cd", "load", "crop", "mtf", "savejpg", "cd", "close"])
+        self.assertEqual(cmds[2], ["crop", "1000", "750", "2000", "1500"])
+        self.assertEqual(cmds[4][-1], "100")                       # qualité maximale
+        self.assertTrue(cmds[4][1].endswith('M81_atelier"'))
+
+    def test_image_de_depart(self):
+        t = self.travail()
+        self.assertEqual(M.image_de_depart(t), (None, False))       # rien d'empilé
+        (t.plan.nuit / "M81.fit").write_bytes(b"x")
+        self.assertEqual(M.image_de_depart(t), (t.plan.nuit / "M81.fit", False))
+        t.plan.travail.mkdir(parents=True)
+        (t.plan.travail / "base_simple_aucune.fit").write_bytes(b"x")
+        self.assertEqual(M.image_de_depart(t), (t.plan.travail / "base_simple_aucune.fit", True))
+        (t.plan.travail / "base_ville_etoiles.fit").write_bytes(b"x")   # celle des choix affichés
+        self.assertEqual(M.image_de_depart(t)[0].name, "base_ville_etoiles.fit")
+
+    @unittest.skipIf(np is None, "numpy absent")
+    def test_lecture_fits_et_reduction(self):
+        image = np.zeros((3, 40, 60), dtype=np.uint16)
+        image[0, 0, :] = 65535                # rouge sur la première ligne du fichier = le BAS de l'image
+        f = self.racine / "essai.fit"
+        faux_fits_couleur(f, image)
+        lue = M.lire_image_fits(f)
+        self.assertEqual(lue.shape, (3, 40, 60))
+        self.assertAlmostEqual(float(lue[0, -1, 5]), 1.0, places=4)
+        self.assertEqual(float(lue[0, 0, 5]), 0.0)
+        self.assertEqual(M.reduire(lue, 1.0, cote_max=30).shape, (20, 30, 3))
+        self.assertEqual(M.reduire(lue, 0.5).shape, (20, 30, 3))    # la moitié centrale, sans réduction
+
+    @unittest.skipIf(np is None, "numpy absent")
+    def test_etirement_amene_le_fond_a_la_cible(self):
+        hasard = np.random.default_rng(1)
+        ciel = (0.1 + 0.004 * hasard.standard_normal((200, 300, 3))).astype(np.float32)
+        c = M.Curseurs(lumiere=20, noir=0, contraste=0, saturation=0)
+        rendu = M.rendu_atelier(ciel, M.nombres_atelier(M.mesurer_fond(ciel), c))
+        self.assertAlmostEqual(float(np.median(rendu)), 0.20, delta=0.01)
+        # noir à 100 % : le fond de ciel médian tombe à zéro
+        c.noir = 100
+        rendu = M.rendu_atelier(ciel, M.nombres_atelier(M.mesurer_fond(ciel), c))
+        self.assertLess(float(np.median(rendu)), 0.01)
+
+    @unittest.skipIf(np is None, "numpy absent")
+    def test_saturation_garde_la_clarte(self):
+        pixel = np.array([[[0.6, 0.4, 0.2]]], dtype=np.float32)
+        vif = M._plus_vif(pixel, 0.5, 0.0)
+        np.testing.assert_allclose(vif[0, 0], [0.7, 0.4, 0.1], atol=1e-6)   # écart ×1,5 autour de 0,4
+        np.testing.assert_allclose(M._plus_vif(pixel, 0.5, 0.9), pixel)      # sous le seuil : intact
+        self.assertLessEqual(float(M._plus_vif(pixel, 50, 0.0).max()), 0.8 + 1e-6)   # saturation plafonnée
+
+    @unittest.skipIf(np is None, "numpy absent")
+    def test_vert_retire(self):
+        pixel = np.array([[[0.2, 0.9, 0.4]]], dtype=np.float32)
+        np.testing.assert_allclose(M._sans_vert(pixel)[0, 0], [0.2, 0.3, 0.4], atol=1e-6)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
